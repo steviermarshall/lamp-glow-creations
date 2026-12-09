@@ -33,12 +33,11 @@ import {
   missing,
   signatureMatches,
 } from "@/lib/application-details";
-import { paperLink } from "@/lib/spoken-notes";
 import { inviteIdOf, REMIND_TOKEN, remindToken, sameText } from "@/lib/finish-reminders";
 import { remindSecret } from "@/lib/remind-secret.server";
 import { isSheetImport } from "@/lib/sheet-import";
 import {
-  applicationUrl,
+  personalUrl,
   isEmailKind,
   linkDays,
   type EmailKind,
@@ -455,11 +454,7 @@ async function sameLink(
 ): Promise<string | null> {
   const secret = await remindSecret(svc).catch(() => "");
   if (!secret) return null;
-  return applicationUrl(
-    SITE_URL(),
-    repSlug,
-    await remindToken(secret, invite.id, invite.token_hash),
-  );
+  return personalUrl(SITE_URL(), repSlug, await remindToken(secret, invite.id, invite.token_hash));
 }
 
 type OpenInvite = { id: string; token_hash: string; draft_saved_at: string | null };
@@ -615,7 +610,7 @@ export async function applicationInvites(request: Request): Promise<Response> {
       .select("id");
     if (upd.error) return json(500, { error: "Couldn't make a new link." });
     if (!upd.data?.length) return json(409, { error: SIGNED });
-    const url = same ?? applicationUrl(SITE_URL(), rep.slug, token);
+    const url = same ?? personalUrl(SITE_URL(), rep.slug, token ?? "");
     if (channel === "link") {
       return json(200, {
         results: [
@@ -879,7 +874,7 @@ export async function applicationInvites(request: Request): Promise<Response> {
         continue;
       }
       inviteId = (ins.data as { id: string }).id;
-      url = applicationUrl(SITE_URL(), rep.slug, token);
+      url = personalUrl(SITE_URL(), rep.slug, token);
     }
     const reused = !!(again && againUrl);
     // "we filled it in together": only when a rep really did, and only on the application email
@@ -1302,11 +1297,8 @@ export async function applicationDraft(request: Request): Promise<Response> {
       repName: facing(rep).name,
       repPhone: rep.phone,
       note: "",
-      // Start application opens the paper form, so the merchant gets the same paper form
-      url:
-        body.form === "pdf"
-          ? paperLink(applicationUrl(SITE_URL(), rep.slug, body.token))
-          : applicationUrl(SITE_URL(), rep.slug, body.token),
+      // every application from a lead's page is the one-page form, whichever form the rep used
+      url: personalUrl(SITE_URL(), rep.slug, body.token),
       legalName: SITE.legalName,
       address: SITE.address,
       filled: true,
@@ -2238,6 +2230,6 @@ async function fileApplicationLink(
   if (ins.error || !ins.data) return null;
   return {
     id: (ins.data as { id: string }).id,
-    url: applicationUrl(SITE_URL(), rep.slug, token),
+    url: personalUrl(SITE_URL(), rep.slug, token),
   };
 }
