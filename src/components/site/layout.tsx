@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { conversion } from "@/lib/conversions";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -52,11 +53,12 @@ export function Wordmark({ size = "lg" }: { size?: "lg" | "sm" }) {
 }
 
 const NAV = [
+  { label: "Offer Check", to: "/check" },
+  { label: "Funding options", to: "/funding-options" },
   { label: "How it works", to: "/how-it-works" },
-  { label: "Offer Check", to: "/offer-check" },
-  { label: "Funding options", to: "/", hash: "options" },
   { label: "FAQ", to: "/faq" },
   { label: "About", to: "/about" },
+  { label: "Partners", to: "/partners" },
 ] as const;
 
 export function SiteHeader({
@@ -108,7 +110,7 @@ export function SiteHeader({
               <Link
                 key={n.label}
                 to={n.to}
-                {...("hash" in n ? { hash: n.hash } : {})}
+                {...("hash" in n ? { hash: n.hash as string } : {})}
                 className="transition hover:text-paper"
                 activeProps={{ className: "text-paper" }}
                 activeOptions={{ includeHash: true }}
@@ -129,7 +131,11 @@ export function SiteHeader({
           </Link>
           {user && <SignOut />}
           {!minimal && (
-            <Link to="/application" className={cn(btnPrimary, "hidden px-5 py-2.5 sm:inline-flex")}>
+            <Link
+              to="/check"
+              onClick={() => conversion("apply_click", { from: "header" })}
+              className={cn(btnPrimary, "px-3.5 py-2 text-sm sm:px-5 sm:py-2.5 sm:text-base")}
+            >
               Check my options
             </Link>
           )}
@@ -165,7 +171,7 @@ export function SiteHeader({
             <Link
               key={n.label}
               to={n.to}
-              {...("hash" in n ? { hash: n.hash } : {})}
+              {...("hash" in n ? { hash: n.hash as string } : {})}
               onClick={() => setOpen(false)}
               className="block border-b border-white/10 py-4 text-base font-medium text-paper"
             >
@@ -180,7 +186,7 @@ export function SiteHeader({
             {user ? "My account" : "Sign in"}
           </Link>
           <Link
-            to="/application"
+            to="/check"
             onClick={() => setOpen(false)}
             className={cn(btnPrimary, "mt-5 w-full")}
           >
@@ -269,10 +275,10 @@ export function SiteFooter() {
         <FooterCol
           title="Get funded"
           links={[
-            { label: "Check my options", to: "/application" },
+            { label: "Check my options", to: "/check" },
             { label: "How it works", to: "/how-it-works" },
             { label: "Check an offer you have", to: "/offer-check" },
-            { label: "Funding options", to: "/", hash: "options" },
+            { label: "Funding options", to: "/funding-options" },
           ]}
         />
         <FooterCol
@@ -280,7 +286,7 @@ export function SiteFooter() {
           links={[
             { label: "About", to: "/about" },
             { label: "FAQ", to: "/faq" },
-            { label: "For funders & ISOs", to: "/", hash: "for-funders" },
+            { label: "Partners: funders, investors, careers", to: "/partners" },
           ]}
         />
         <FooterCol
@@ -334,8 +340,11 @@ export function PageShell({
   member = false,
   themeToggle,
   wide = false,
+  className,
 }: {
   children: ReactNode;
+  /** Extra classes on the page's outer box (the home page puts its brick wall there). */
+  className?: string;
   /** Header and page at full window width (the staff portal). */
   wide?: boolean;
   minimalHeader?: boolean;
@@ -367,6 +376,7 @@ export function PageShell({
     <div
       className={cn(
         "font-body relative flex min-h-screen flex-col overflow-x-clip antialiased",
+        className,
         night
           ? cn(
               "ll-night isolate bg-night text-paper",

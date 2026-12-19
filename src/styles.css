@@ -278,14 +278,36 @@ h3 {
   --glass-blur: 2px;
   --px: 0;
   --py: 0;
-  --spring: linear(0, 0.0027 0.9%, 0.0509 4.7%, 0.1912 9.4%, 0.4204 14.7%, 0.6741 20%, 0.8862 25.3%, 1.0087 30.1%, 1.0554 34.6%, 1.0632 38.7%, 1.0479 44.2%, 1.0157 52.1%, 0.9982 60.4%, 0.9942 70.1%, 1.0003 84.5%, 1);
+  --spring: linear(
+    0,
+    0.0027 0.9%,
+    0.0509 4.7%,
+    0.1912 9.4%,
+    0.4204 14.7%,
+    0.6741 20%,
+    0.8862 25.3%,
+    1.0087 30.1%,
+    1.0554 34.6%,
+    1.0632 38.7%,
+    1.0479 44.2%,
+    1.0157 52.1%,
+    0.9982 60.4%,
+    0.9942 70.1%,
+    1.0003 84.5%,
+    1
+  );
 }
 
 @layer components {
   .ll-atmos {
     background:
       radial-gradient(95vh at 50% 42%, transparent 30%, oklch(0 0 0 / 0.4) 100%),
-      radial-gradient(60% 55% at 70% 18%, oklch(0.7 0.13 150 / 0.14), oklch(0.45 0.08 160 / 0.05) 50%, transparent 75%);
+      radial-gradient(
+        60% 55% at 70% 18%,
+        oklch(0.7 0.13 150 / 0.14),
+        oklch(0.45 0.08 160 / 0.05) 50%,
+        transparent 75%
+      );
   }
 
   /* glass: the one panel material on Lamplight pages */
@@ -295,13 +317,19 @@ h3 {
     --tilt: 0deg;
     --mx: 50%;
     --my: 50%;
-    background: linear-gradient(170deg, oklch(0.25 0.03 158 / var(--glass-a)), oklch(0.17 0.02 160 / calc(var(--glass-a) * 0.9)));
+    background: linear-gradient(
+      170deg,
+      oklch(0.25 0.03 158 / var(--glass-a)),
+      oklch(0.17 0.02 160 / calc(var(--glass-a) * 0.9))
+    );
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
     backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
     box-shadow:
       inset 0 1px 0 oklch(1 0 0 / 0.07),
       0 30px 70px -34px oklch(0 0 0 / 0.95);
-    transition: box-shadow 0.5s var(--spring), transform 0.5s var(--spring);
+    transition:
+      box-shadow 0.5s var(--spring),
+      transform 0.5s var(--spring);
   }
   .ll-glass::before {
     content: "";
@@ -311,8 +339,16 @@ h3 {
     border-radius: inherit;
     padding: 1px;
     pointer-events: none;
-    background: linear-gradient(calc(135deg + var(--tilt)), oklch(0.947 0.012 153.7 / 0.3), oklch(0.947 0.012 153.7 / 0.08) 38%, transparent 60%, oklch(0.947 0.012 153.7 / 0.08));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    background: linear-gradient(
+      calc(135deg + var(--tilt)),
+      oklch(0.947 0.012 153.7 / 0.3),
+      oklch(0.947 0.012 153.7 / 0.08) 38%,
+      transparent 60%,
+      oklch(0.947 0.012 153.7 / 0.08)
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
   }
@@ -324,7 +360,11 @@ h3 {
     border-radius: inherit;
     pointer-events: none;
     opacity: 0;
-    background: radial-gradient(260px circle at var(--mx) var(--my), oklch(0.615 0.117 150.1 / 0.12), transparent 65%);
+    background: radial-gradient(
+      260px circle at var(--mx) var(--my),
+      oklch(0.615 0.117 150.1 / 0.12),
+      transparent 65%
+    );
     transition: opacity 0.4s ease;
   }
   .ll-glass:hover::after {
@@ -342,13 +382,22 @@ h3 {
     z-index: -1;
     border-radius: 60px;
     pointer-events: none;
-    background: radial-gradient(70% 70% at 35% 45%, oklch(0.144 0.015 161.2 / 0.86), oklch(0.144 0.015 161.2 / 0.5) 55%, transparent 80%);
+    background: radial-gradient(
+      70% 70% at 35% 45%,
+      oklch(0.144 0.015 161.2 / 0.86),
+      oklch(0.144 0.015 161.2 / 0.5) 55%,
+      transparent 80%
+    );
     filter: blur(12px);
   }
 
   /* proof cards that drift a little with the pointer (--px/--py, set on <html>) */
   .ll-float {
-    transform: translate3d(calc(var(--px) * var(--d, 20) * 1px), calc(var(--py) * var(--d, 20) * 1px), 0);
+    transform: translate3d(
+      calc(var(--px) * var(--d, 20) * 1px),
+      calc(var(--py) * var(--d, 20) * 1px),
+      0
+    );
     transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
@@ -421,7 +470,9 @@ h3 {
     margin-top: -9px;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 0 0 4px oklch(0.615 0.117 150.1 / 0.35), 0 4px 12px oklch(0 0 0 / 0.35);
+    box-shadow:
+      0 0 0 4px oklch(0.615 0.117 150.1 / 0.35),
+      0 4px 12px oklch(0 0 0 / 0.35);
   }
   .ll-range::-moz-range-thumb {
     width: 22px;
@@ -429,7 +480,9 @@ h3 {
     border: 0;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 0 0 4px oklch(0.615 0.117 150.1 / 0.35), 0 4px 12px oklch(0 0 0 / 0.35);
+    box-shadow:
+      0 0 0 4px oklch(0.615 0.117 150.1 / 0.35),
+      0 4px 12px oklch(0 0 0 / 0.35);
   }
 }
 
@@ -482,7 +535,6 @@ h3 {
     transform: none;
   }
 }
-
 
 /* ---------------------------------------------------------------------------------------------
  * Lamplight for the rest of the app. Pages written for paper (white cards, ink text, sand bands,
@@ -674,19 +726,39 @@ h3 {
 
 /* the glass and the light around it */
 [data-theme="light"] .ll-member .ll-glass {
-  background: linear-gradient(170deg, oklch(1 0 0 / calc(0.62 + var(--glass-a))), oklch(0.985 0.006 140 / calc(0.5 + var(--glass-a))));
+  background: linear-gradient(
+    170deg,
+    oklch(1 0 0 / calc(0.62 + var(--glass-a))),
+    oklch(0.985 0.006 140 / calc(0.5 + var(--glass-a)))
+  );
   box-shadow:
     inset 0 1px 0 oklch(1 0 0 / 0.9),
     0 26px 60px -32px oklch(0.321 0.042 165.3 / 0.38);
 }
 [data-theme="light"] .ll-member .ll-glass::before {
-  background: linear-gradient(calc(135deg + var(--tilt)), oklch(0.321 0.042 165.3 / 0.24), oklch(0.321 0.042 165.3 / 0.07) 38%, transparent 60%, oklch(0.321 0.042 165.3 / 0.07));
+  background: linear-gradient(
+    calc(135deg + var(--tilt)),
+    oklch(0.321 0.042 165.3 / 0.24),
+    oklch(0.321 0.042 165.3 / 0.07) 38%,
+    transparent 60%,
+    oklch(0.321 0.042 165.3 / 0.07)
+  );
 }
 [data-theme="light"] .ll-member .ll-atmos {
-  background: radial-gradient(60% 55% at 70% 18%, oklch(0.8 0.1 150 / 0.2), oklch(0.9 0.05 150 / 0.06) 50%, transparent 75%);
+  background: radial-gradient(
+    60% 55% at 70% 18%,
+    oklch(0.8 0.1 150 / 0.2),
+    oklch(0.9 0.05 150 / 0.06) 50%,
+    transparent 75%
+  );
 }
 [data-theme="light"] .ll-member .ll-shade::before {
-  background: radial-gradient(70% 70% at 35% 45%, oklch(0.974 0.007 115.7 / 0.9), oklch(0.974 0.007 115.7 / 0.55) 55%, transparent 80%);
+  background: radial-gradient(
+    70% 70% at 35% 45%,
+    oklch(0.974 0.007 115.7 / 0.9),
+    oklch(0.974 0.007 115.7 / 0.55) 55%,
+    transparent 80%
+  );
 }
 
 /* text that has to stay readable on paper */
@@ -753,10 +825,705 @@ h3 {
 }
 
 /* native form controls read as light again */
-[data-theme="light"] .ll-member input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+[data-theme="light"]
+  .ll-member
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
 [data-theme="light"] .ll-member select,
 [data-theme="light"] .ll-member textarea,
 [data-theme="light"] .ll-member input[type="checkbox"],
 [data-theme="light"] .ll-member input[type="radio"] {
   color-scheme: light;
+}
+
+/* Page change: through the neon. The old page brightens and goes, the screen passes through a
+   green glow, as if the sign had flared, and the new page comes up out of it (router
+   defaultViewTransition). Compositor-only: opacity, filter and the overlay's own colour. */
+::view-transition {
+  animation: lamp-neon-through 620ms linear both;
+}
+::view-transition-old(root) {
+  animation: lamp-page-out 260ms cubic-bezier(0.7, 0, 0.84, 0) both;
+}
+::view-transition-new(root) {
+  animation: lamp-page-in 420ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+}
+@keyframes lamp-neon-through {
+  0% {
+    background-color: rgb(4 16 10 / 0);
+  }
+  38% {
+    background-color: rgb(40 214 124 / 0.32);
+  }
+  52% {
+    background-color: rgb(4 16 10 / 0.9);
+  }
+  100% {
+    background-color: rgb(4 16 10 / 0);
+  }
+}
+@keyframes lamp-page-out {
+  to {
+    opacity: 0;
+    filter: brightness(1.7) saturate(1.3);
+  }
+}
+@keyframes lamp-page-in {
+  from {
+    opacity: 0;
+    filter: brightness(1.5) drop-shadow(0 0 28px oklch(0.803 0.095 152.4 / 0.45));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition,
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* The hero sign's plain version strikes on by itself about a second after first paint. */
+@keyframes lamp-strike {
+  0%,
+  60% {
+    opacity: 0.18;
+    text-shadow: none;
+  }
+  64% {
+    opacity: 1;
+  }
+  67% {
+    opacity: 0.35;
+  }
+  72%,
+  100% {
+    opacity: 1;
+  }
+}
+.lamp-strike {
+  animation: lamp-strike 1.5s linear both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lamp-strike {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------
+   Lamp 2026-12 rebuild: one motion system (Webzibition playbook rules 7 to 10).
+   Entries: --lx-in cubic-bezier(.16,1,.3,1). Exits: --lx-out cubic-bezier(.7,0,.84,0), 0.6x entry.
+   Labels 0.4s, lines 0.8s, section hand-offs 1s. Scroll-linked moves use CSS scroll timelines
+   (no script, no extra bytes); browsers without them simply show everything in place.
+   The motif is the light: rules draw like a tube striking, headings brighten as the light reaches
+   them, the file meter fills, the closing call is fully lit. Reduced motion turns all of it off.
+------------------------------------------------------------------------------------------------ */
+:root {
+  --lx-in: cubic-bezier(0.16, 1, 0.3, 1);
+  --lx-out: cubic-bezier(0.7, 0, 0.84, 0);
+  --lx-jade: #35f28f;
+}
+.lx-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono-family);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+.lx-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--lx-jade);
+  box-shadow: 0 0 10px 2px rgb(53 242 143 / 0.55);
+}
+.lx-index {
+  font-family: var(--font-mono-family);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: var(--color-dim);
+  font-variant-numeric: tabular-nums;
+}
+/* a hairline that strikes on like a tube when it scrolls into view */
+.lx-rule {
+  height: 1px;
+  background: linear-gradient(90deg, rgb(53 242 143 / 0.9), rgb(255 255 255 / 0.12) 60%);
+  transform-origin: 0 50%;
+}
+.lx-in {
+  animation: lx-rise 0.8s var(--lx-in) both;
+}
+@keyframes lx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+  }
+}
+.lx-choice {
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  transition:
+    background 0.25s var(--lx-in),
+    box-shadow 0.25s var(--lx-in),
+    transform 0.25s var(--lx-in);
+}
+.lx-choice:hover {
+  background: rgb(53 242 143 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(53 242 143 / 0.55);
+}
+.lx-choice:focus-visible {
+  outline: 2px solid var(--lx-jade);
+  outline-offset: 3px;
+}
+.lx-choice:active {
+  transform: scale(0.985);
+}
+.lx-choice.is-on {
+  background: rgb(53 242 143 / 0.14);
+  box-shadow:
+    inset 0 0 0 1.5px var(--lx-jade),
+    0 0 28px -8px rgb(53 242 143 / 0.6);
+}
+.lx-tick {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+.lx-choice.is-on .lx-tick {
+  background: var(--lx-jade);
+  color: #04120b;
+  box-shadow: none;
+}
+/* the file meter and the light behind the file panel: --lit runs 0 to 1 */
+.lx-meter {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  overflow: hidden;
+}
+.lx-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lx-jade);
+  box-shadow: 0 0 14px rgb(53 242 143 / 0.8);
+  transition: width 0.8s var(--lx-in);
+}
+.lx-filelight {
+  position: absolute;
+  inset: -30% -30% auto auto;
+  width: 120%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgb(53 242 143 / 0.28), transparent);
+  opacity: calc(0.15 + var(--lit, 0) * 0.85);
+  transition: opacity 0.8s var(--lx-in);
+  pointer-events: none;
+}
+.lx-result {
+  animation: lx-rise 1s var(--lx-in) both;
+}
+
+/* the hero: full window, the sign behind the words */
+.lx-hero {
+  position: relative;
+  min-height: max(36rem, calc(100svh - 4.5rem));
+  overflow: clip;
+}
+.lx-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(4 10 7 / 0.55) 0%, transparent 22%),
+    linear-gradient(0deg, rgb(4 10 7 / 0.97) 0%, rgb(4 10 7 / 0.86) 34%, transparent 64%);
+}
+@media (min-width: 1024px) {
+  .lx-scrim {
+    background:
+      linear-gradient(180deg, rgb(4 10 7 / 0.5) 0%, transparent 20%),
+      linear-gradient(0deg, rgb(4 10 7 / 0.96) 0%, rgb(4 10 7 / 0.7) 30%, transparent 55%),
+      linear-gradient(90deg, rgb(4 10 7 / 0.75) 0%, transparent 52%);
+  }
+}
+.lx-fin {
+  position: relative;
+  overflow: clip;
+}
+.lx-fin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(60% 70% at 50% 55%, rgb(53 242 143 / 0.22), transparent 70%);
+}
+.lx-ledger > li {
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+.lx-ledger > li:last-child {
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+}
+.lx-row {
+  transition: background 0.3s var(--lx-in);
+}
+.lx-row:hover {
+  background: rgb(53 242 143 / 0.05);
+}
+.lx-row:hover .lx-row-name {
+  color: var(--lx-jade);
+}
+.lx-row-name {
+  transition: color 0.3s var(--lx-in);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lx-rule {
+      animation: lx-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 35%;
+    }
+    .lx-reveal {
+      animation: lx-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+    .lx-brighten {
+      animation: lx-brighten linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+    .lx-hero-out {
+      animation: lx-hero-out linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 80%;
+    }
+    .lx-fin::before {
+      animation: lx-fin linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+  }
+}
+@keyframes lx-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes lx-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(2.2rem);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 -20% 0);
+  }
+}
+@keyframes lx-brighten {
+  from {
+    color: rgb(255 255 255 / 0.28);
+  }
+}
+@keyframes lx-hero-out {
+  to {
+    transform: translateY(-6%) scale(0.97);
+    opacity: 0.35;
+  }
+}
+@keyframes lx-fin {
+  from {
+    opacity: 0.1;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx-in,
+  .lx-result {
+    animation: none;
+  }
+  .lx-meter > span,
+  .lx-filelight {
+    transition: none;
+  }
+}
+
+/* The home page's brick wall: the same wall the LAMP sign hangs on (a tile cut from the engine's own
+   render, public/images/lamp-brick.webp, 336x168 = four bricks by four courses, 1.4 KB) behind every
+   panel after the hero, under a night scrim that keeps body text readable, with a soft pool of jade
+   light on each panel as if another lamp hung further along. No script, one tiny image. */
+.lx-wall {
+  --lx-brick: url("/images/lamp-brick.webp");
+  --lx-brick-size: 184px 92px;
+}
+@media (min-width: 768px) {
+  .lx-wall {
+    --lx-brick-size: 300px 150px;
+  }
+}
+.lx-wall-run {
+  position: relative;
+  z-index: 2;
+  background-color: #04100a;
+  background-image:
+    radial-gradient(70rem 40rem at 84% 16%, rgb(53 242 143 / 0.11), transparent 70%),
+    linear-gradient(rgb(3 9 6 / 0.62), rgb(3 9 6 / 0.62)), var(--lx-brick);
+  background-size: auto, auto, var(--lx-brick-size);
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+.lx-wall-run:nth-child(odd) {
+  background-image:
+    radial-gradient(64rem 36rem at 10% 30%, rgb(53 242 143 / 0.1), transparent 70%),
+    linear-gradient(rgb(3 9 6 / 0.62), rgb(3 9 6 / 0.62)), var(--lx-brick);
+}
+.lx-wall-run footer {
+  background-color: rgb(3 9 6 / 0.78);
+}
+/* plain text sitting straight on the wall gets a soft local shadow so it stays crisp over grout */
+.lx-wall-run h2,
+.lx-wall-run h3,
+.lx-wall-run p,
+.lx-wall-run li {
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.6);
+}
+.lx-wall-run .ll-glass h2,
+.lx-wall-run .ll-glass h3,
+.lx-wall-run .ll-glass p,
+.lx-wall-run .ll-glass li {
+  text-shadow: none;
+}
+/* the dimmest label grey reads about 3.9:1 on the brightest bricks; lift it on the wall to about 5.5:1 */
+.lx-wall-run .text-dim,
+.lx-wall-run .lx-label,
+.lx-wall-run .lx-index {
+  color: color-mix(in oklab, var(--color-dim) 45%, var(--color-mist));
+}
+
+/* The neon tube that hangs above each section, and the pool of light it throws on the brick. */
+.lx-scene {
+  position: relative;
+  isolation: isolate;
+  --lx-seam: -3rem;
+}
+@media (min-width: 640px) {
+  .lx-scene {
+    --lx-seam: -4rem;
+  }
+}
+.lx-scene-light {
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: var(--lx-seam);
+  width: min(100vw, 72rem);
+  height: 26rem;
+  transform: translateX(-50%);
+}
+.lx-scene-light::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(50% 60% at 50% 0%, rgb(53 242 143 / 0.15), transparent 72%);
+}
+.lx-tube {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: min(68%, 46rem);
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #c9ffe0 18%,
+    #eafff2 50%,
+    #c9ffe0 82%,
+    transparent
+  );
+  box-shadow:
+    0 0 6px 1px rgb(53 242 143 / 0.9),
+    0 0 22px 3px rgb(53 242 143 / 0.45),
+    0 0 70px 12px rgb(53 242 143 / 0.16);
+}
+
+/* Deck: the home page as full-screen panels, never a scroll (src/lib/deck.ts). The script turns it
+   on with .lx-deck-on; without script, or before it runs, the panels are plain sections on a normal
+   page. The window is locked; each panel is a full-screen layer on the wall, only the current one is
+   visible, and a panel taller than the screen scrolls inside itself. The moves themselves (the tube
+   sweep, the old panel dropping back, the new one flickering on) run in deck.ts on opacity,
+   transform and clip-path only. */
+.lx-deck-root,
+.lx-deck-root body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.lx-deck-on {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+.lx-deck-on > .lx-slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--lx-head, 4.5rem);
+  scroll-padding-top: var(--lx-head, 4.5rem);
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pinch-zoom;
+  visibility: hidden;
+}
+.lx-deck-on > .lx-slide::-webkit-scrollbar {
+  display: none;
+}
+.lx-deck-on > .lx-slide.is-tall {
+  touch-action: pan-y pinch-zoom;
+}
+.lx-deck-on > .lx-slide[data-active],
+.lx-deck-on > .lx-slide[data-leaving] {
+  visibility: visible;
+}
+.lx-deck-on > .lx-slide[data-leaving] {
+  z-index: 1;
+}
+.lx-deck-on > .lx-slide[data-entering] {
+  z-index: 2;
+}
+.lx-deck-on > .lx-slide:focus {
+  outline: none;
+}
+/* the hero panel starts under the header on the plain page too, so the page doesn't jump when the
+   deck switches on */
+.lx-slide-hero {
+  margin-top: calc(-1 * var(--lx-head, 76px));
+  padding-top: var(--lx-head, 76px);
+  background-color: #04100a;
+}
+.lx-deck-on .lx-slide-in {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-block: auto;
+  padding-block: 2rem 4.75rem;
+}
+.lx-deck-on .lx-slide-in > section {
+  padding-bottom: 0;
+}
+.lx-deck-on .lx-pad {
+  padding-block: 0;
+}
+/* the light warms up on the brick once a panel is lit */
+.lx-deck-on > .lx-wall-run::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(60% 42% at 50% 0%, rgb(53 242 143 / 0.16), transparent 72%);
+  opacity: 0;
+  transition: opacity 1.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lx-deck-on > .lx-wall-run[data-lit]::before {
+  opacity: 1;
+}
+/* the hero panel is the sign itself, edge to edge under the header */
+.lx-deck-on > .lx-slide-hero .lx-slide-in,
+.lx-deck-on > .lx-slide-end .lx-slide-in {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+}
+.lx-deck-on .lx-hero {
+  flex: 1;
+  min-height: 34rem;
+}
+.lx-deck-on .lx-fin {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: 3rem;
+}
+/* the scroll-driven reveals belong to the scrolling page; in the deck the panel's own entrance does it */
+.lx-deck-on .lx-reveal,
+.lx-deck-on .lx-brighten,
+.lx-deck-on .lx-hero-out,
+.lx-deck-on .lx-rule,
+.lx-deck-on .lx-fin::before {
+  animation: none;
+}
+
+/* the tube that sweeps between panels, and the breath of green as it passes */
+.lx-deck-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.lx-deck-tube {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  margin-top: -1.5px;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #c9ffe0 10%,
+    #f4fff8 50%,
+    #c9ffe0 90%,
+    transparent
+  );
+  box-shadow:
+    0 0 8px 2px rgb(53 242 143 / 0.95),
+    0 0 36px 8px rgb(53 242 143 / 0.5),
+    0 0 140px 40px rgb(53 242 143 / 0.22);
+  will-change: transform, opacity;
+}
+.lx-deck-wash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(120% 70% at 50% 50%, rgb(53 242 143 / 0.1), transparent 70%);
+}
+
+/* the rail of dots (one per panel) and the next-panel button */
+.lx-deck-rail {
+  position: absolute;
+  z-index: 6;
+  top: 50%;
+  right: max(10px, env(safe-area-inset-right, 0px));
+  display: none;
+  flex-direction: column;
+  transform: translateY(-50%);
+}
+@media (min-width: 640px) {
+  .lx-deck-rail {
+    display: flex;
+  }
+}
+.lx-deck-dot {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 999px;
+}
+.lx-deck-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.32);
+  transition:
+    height 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.3s;
+}
+.lx-deck-dot:hover::before {
+  background: rgb(255 255 255 / 0.7);
+}
+.lx-deck-dot[aria-current]::before {
+  height: 20px;
+  background: var(--lx-jade, #35f28f);
+  box-shadow: 0 0 10px rgb(53 242 143 / 0.8);
+}
+.lx-deck-dot:focus-visible {
+  outline: 2px solid var(--lx-jade, #35f28f);
+  outline-offset: 1px;
+}
+.lx-deck-next {
+  position: absolute;
+  z-index: 6;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0 1rem;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgb(4 16 10 / 0.72);
+  color: var(--color-mist);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.lx-deck-next:hover {
+  color: #fff;
+}
+.lx-deck-next:focus-visible {
+  outline: 2px solid var(--lx-jade, #35f28f);
+  outline-offset: 2px;
+}
+.lx-deck-next svg {
+  color: var(--lx-jade, #35f28f);
+}
+/* on the hero the cue sits in the corner, clear of the amount picker; on a phone the hero's own
+   copy fills the bottom, so the cue waits for the next panel */
+.lx-deck-on[data-at="0"] .lx-deck-next {
+  right: max(16px, env(safe-area-inset-right, 0px));
+  left: auto;
+  transform: none;
+}
+@media (max-width: 1023px) {
+  .lx-deck-on[data-at="0"] .lx-deck-next {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lx-deck-next svg {
+    animation: lx-nudge 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+}
+@keyframes lx-nudge {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(3px);
+  }
+}
+.lx-deck-next[hidden] {
+  display: none;
+}
+/* on a phone the cue is a small round button in the corner, so it never sits on a panel's words */
+@media (max-width: 639px) {
+  .lx-deck-next {
+    right: max(14px, env(safe-area-inset-right, 0px));
+    left: auto;
+    width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
+    transform: none;
+  }
+  .lx-deck-next-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
