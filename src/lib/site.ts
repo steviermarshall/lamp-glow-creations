@@ -8,7 +8,7 @@ export const SITE = {
   email: "hello@getlamp.app",
   partnersEmail: "partners@getlamp.app",
   /** Display format, e.g. "(908) 555-0123". Empty = hidden. */
-  phone: "",
+  phone: "(646) 904-3737",
   /** Mailing address for the footer, e.g. "123 Main St, Roselle, NJ 07203". Empty = hidden. */
   address: "206 E Broad St, Westfield, NJ 07090",
   areaServed: ["United States"],

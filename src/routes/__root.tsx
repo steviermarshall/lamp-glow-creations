@@ -94,20 +94,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lamp — Working capital, made clear." },
+      { title: "Lamp: commercial financing for mid-market businesses" },
       {
         name: "description",
         content:
-          "Lamp is a small-business working capital brokerage. See what you qualify for, in plain terms.",
+          "Lamp arranges commercial financing for mid-market businesses. One application, every offer side by side.",
       },
       { name: "author", content: "Lamp" },
       { name: "theme-color", content: "#0b140f" },
       { property: "og:site_name", content: "Lamp" },
-      { property: "og:title", content: "Lamp — Working capital, made clear." },
+      { property: "og:title", content: "Lamp: commercial financing for mid-market businesses" },
       {
         property: "og:description",
         content:
-          "Answer a few questions, see what your business qualifies for, and compare offers side by side in plain English.",
+          "Answer a few questions, see what may fit your business, and compare offers side by side in plain English.",
       },
       { property: "og:type", content: "website" },
       { property: "og:image", content: `${SITE_URL}/og.png` },
@@ -115,7 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: `${SITE_URL}/og.png` },
-      { property: "og:image:alt", content: "Lamp: working capital, made clear." },
+      { property: "og:image:alt", content: "Lamp: commercial financing for mid-market businesses" },
     ],
     scripts: [
       { children: THEME_SCRIPT },
