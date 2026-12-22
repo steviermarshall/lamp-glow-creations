@@ -51,12 +51,14 @@ export function Wordmark({ size = "lg" }: { size?: "lg" | "sm" }) {
   );
 }
 
+// The marketing pages are plain HTML the server sends (src/lib/marketing-pages.ts), so links to
+// them are ordinary links, not router links.
 const NAV = [
-  { label: "How it works", to: "/how-it-works" },
-  { label: "Offer Check", to: "/offer-check" },
-  { label: "Funding options", to: "/", hash: "options" },
-  { label: "FAQ", to: "/faq" },
-  { label: "About", to: "/about" },
+  { label: "Financing options", href: "/funding-options" },
+  { label: "How it works", href: "/how-it-works" },
+  { label: "Questions", href: "/faq" },
+  { label: "About", href: "/about" },
+  { label: "Partners", href: "/partners" },
 ] as const;
 
 export function SiteHeader({
@@ -90,9 +92,9 @@ export function SiteHeader({
           floating ? "ll-glass rounded-[1.4rem] py-2.5 pl-4 pr-2.5 sm:pl-5" : "px-5 py-3.5 sm:px-6",
         )}
       >
-        <Link to="/" aria-label="Lamp home" className="rounded-lg">
+        <a href="/" aria-label="Lamp home" className="rounded-lg">
           <Wordmark />
-        </Link>
+        </a>
 
         {!minimal && (
           <nav
@@ -105,16 +107,9 @@ export function SiteHeader({
             )}
           >
             {NAV.map((n) => (
-              <Link
-                key={n.label}
-                to={n.to}
-                {...("hash" in n ? { hash: n.hash } : {})}
-                className="transition hover:text-paper"
-                activeProps={{ className: "text-paper" }}
-                activeOptions={{ includeHash: true }}
-              >
+              <a key={n.label} href={n.href} className="transition hover:text-paper">
                 {n.label}
-              </Link>
+              </a>
             ))}
           </nav>
         )}
@@ -162,15 +157,13 @@ export function SiteHeader({
           )}
         >
           {NAV.map((n) => (
-            <Link
+            <a
               key={n.label}
-              to={n.to}
-              {...("hash" in n ? { hash: n.hash } : {})}
-              onClick={() => setOpen(false)}
+              href={n.href}
               className="block border-b border-white/10 py-4 text-base font-medium text-paper"
             >
               {n.label}
-            </Link>
+            </a>
           ))}
           <Link
             to={user ? "/account" : "/login"}
@@ -242,7 +235,8 @@ export function SiteFooter() {
         <div>
           <Wordmark size="sm" />
           <p className="mt-4 max-w-xs text-[0.95rem] leading-relaxed">
-            Working capital for owner-operators across the U.S., explained in plain English.
+            Commercial financing for mid-market businesses across the U.S., explained in plain
+            English.
           </p>
           <ul className="mt-5 space-y-1.5 text-[0.95rem]">
             <li>
@@ -270,24 +264,24 @@ export function SiteFooter() {
           title="Get funded"
           links={[
             { label: "Check my options", to: "/application" },
-            { label: "How it works", to: "/how-it-works" },
-            { label: "Check an offer you have", to: "/offer-check" },
-            { label: "Funding options", to: "/", hash: "options" },
+            { label: "How it works", href: "/how-it-works" },
+            { label: "Read an offer you have", href: "/offer-check" },
+            { label: "Financing options", href: "/funding-options" },
           ]}
         />
         <FooterCol
           title="Company"
           links={[
-            { label: "About", to: "/about" },
-            { label: "FAQ", to: "/faq" },
-            { label: "For funders & ISOs", to: "/", hash: "for-funders" },
+            { label: "About", href: "/about" },
+            { label: "Questions", href: "/faq" },
+            { label: "Partners", href: "/partners" },
           ]}
         />
         <FooterCol
           title="Legal"
           links={[
-            { label: "Privacy policy", to: "/privacy" },
-            { label: "Terms of use", to: "/terms" },
+            { label: "Privacy policy", href: "/privacy" },
+            { label: "Terms of use", href: "/terms" },
           ]}
         />
       </div>
@@ -303,7 +297,8 @@ export function SiteFooter() {
   );
 }
 
-type FooterLink = { label: string; to: string; hash?: string };
+/** `to` for the app's own pages, `href` for a marketing page. */
+type FooterLink = { label: string; to: string } | { label: string; href: string };
 
 function FooterCol({ title, links }: { title: string; links: FooterLink[] }) {
   return (
@@ -312,13 +307,15 @@ function FooterCol({ title, links }: { title: string; links: FooterLink[] }) {
       <ul className="mt-4 space-y-3 text-[0.95rem]">
         {links.map((l) => (
           <li key={l.label}>
-            <Link
-              to={l.to}
-              {...(l.hash ? { hash: l.hash } : {})}
-              className="transition hover:text-paper"
-            >
-              {l.label}
-            </Link>
+            {"href" in l ? (
+              <a href={l.href} className="transition hover:text-paper">
+                {l.label}
+              </a>
+            ) : (
+              <Link to={l.to} className="transition hover:text-paper">
+                {l.label}
+              </Link>
+            )}
           </li>
         ))}
       </ul>
@@ -399,36 +396,6 @@ export function PageShell({
       </main>
       {footer && <SiteFooter />}
     </div>
-  );
-}
-
-/** Simple long-form page (about / legal). */
-export function ProsePage({
-  eyebrow,
-  title,
-  intro,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  intro?: string;
-  children: ReactNode;
-}) {
-  return (
-    <PageShell tone="night">
-      <section className="lamp-light text-paper">
-        <div className="mx-auto max-w-3xl px-5 pb-14 pt-14 sm:px-6 sm:pt-20">
-          <Eyebrow dark>{eyebrow}</Eyebrow>
-          <h1 className="mt-5 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-            {title}
-          </h1>
-          {intro && <p className="mt-5 max-w-2xl text-lg leading-relaxed text-mist">{intro}</p>}
-        </div>
-      </section>
-      <section className="mx-auto max-w-3xl px-5 pb-24 pt-4 sm:px-6">
-        <div className="prose-lamp">{children}</div>
-      </section>
-    </PageShell>
   );
 }
 

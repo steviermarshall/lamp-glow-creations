@@ -1,9 +1,11 @@
 // deno test --node-modules-dir=none tests/public-wording.test.ts
 //
-// The pages anyone can open without signing in must never call what Lamp arranges lending: an
-// advance is a purchase of future receivables. This reads the source of every one of those pages
-// (as text, so no file permission is needed) and fails when a banned word is in it outside a code
-// comment. A new page fails the last test until it is put in one of the two lists below.
+// Lamp is a brokerage, not a lender, and an advance is a purchase of future sales, not a loan. The
+// app's own public pages (the application, sign-in) must not use a lending word at all. The
+// marketing pages name real loans, SBA and term, since Asad's product list of 2026-12-22, so there
+// the rule is narrower: revenue-based financing is never called a loan, and Lamp never a lender.
+// This reads the source of every one of those pages (as text, so no file permission is needed). A
+// new page fails the last test until it is put in one of the lists below.
 import { assertEquals } from "jsr:@std/assert@1";
 
 import root from "../src/routes/__root.tsx" with { type: "text" };
@@ -21,14 +23,16 @@ import terms from "../src/routes/terms.tsx" with { type: "text" };
 import login from "../src/routes/login.tsx" with { type: "text" };
 import router from "../src/router.tsx" with { type: "text" };
 import layout from "../src/components/site/layout.tsx" with { type: "text" };
-import faqList from "../src/components/site/faq.tsx" with { type: "text" };
+import marketing from "../src/marketing/site.html" with { type: "text" };
+import marketingProducts from "../public/site/products.js" with { type: "text" };
+import marketingAnswers from "../public/site/page.js" with { type: "text" };
+import marketingPagesJs from "../public/site/pages.js" with { type: "text" };
 import auth from "../src/components/site/auth.tsx" with { type: "text" };
 import quickQuestion from "../src/components/site/quick-question.tsx" with { type: "text" };
 import lampOrb from "../src/components/site/lamp-orb.tsx" with { type: "text" };
 import lampField from "../src/components/site/lamp-field.tsx" with { type: "text" };
 import siteCopy from "../src/lib/site.ts" with { type: "text" };
 import applyCopy from "../src/lib/apply.ts" with { type: "text" };
-import offerCheckCopy from "../src/lib/offer-check.ts" with { type: "text" };
 import errorPage from "../src/lib/error-page.ts" with { type: "text" };
 import routeTree from "../src/routeTree.gen.ts" with { type: "text" };
 
@@ -49,14 +53,12 @@ const PUBLIC: Record<string, string> = {
   "src/routes/login.tsx": login,
   "src/router.tsx": router,
   "src/components/site/layout.tsx": layout,
-  "src/components/site/faq.tsx": faqList,
   "src/components/site/auth.tsx": auth,
   "src/components/site/quick-question.tsx": quickQuestion,
   "src/components/site/lamp-orb.tsx": lampOrb,
   "src/components/site/lamp-field.tsx": lampField,
   "src/lib/site.ts": siteCopy,
   "src/lib/apply.ts": applyCopy,
-  "src/lib/offer-check.ts": offerCheckCopy,
   "src/lib/error-page.ts": errorPage,
 };
 
@@ -114,9 +116,59 @@ Deno.test("no public page shows a lending word to visitors", () => {
   assertEquals(found, {});
 });
 
-Deno.test("the home page names the two products the way Lamp's emails do", () => {
-  assertEquals(home.includes('title: "Term financing"'), true);
-  assertEquals(home.includes('title: "SBA financing"'), true);
+/** The marketing site's words: its HTML and the copy its scripts write into the page. */
+const MARKETING: Record<string, string> = {
+  "src/marketing/site.html": marketing,
+  "public/site/products.js": marketingProducts,
+  "public/site/page.js": marketingAnswers,
+  "public/site/pages.js": marketingPagesJs,
+};
+
+/** Sentences that call an advance a loan, or Lamp a lender. */
+function wrongClaims(source: string): string[] {
+  const text = source
+    .replace(/<\/?(?:b|strong|em|i|a|span)\b[^>]*>/g, "")
+    .replace(/<[^>]+>/g, ". ")
+    .replace(/’/g, "'")
+    .replace(/\s+/g, " ");
+  return text.split(/(?<=[.?!`"])\s*/).filter((line) => {
+    const advance = /revenue-based (?:loan|lend)|(?:merchant )?cash advance loan/i.test(line);
+    const calledALoan =
+      /(?:revenue-based financing|cash advance|an advance)[^.]{0,40}\bis an? (?:\w+ )?loan/i.test(
+        line,
+      );
+    const lender = /\b(?:Lamp|we)(?: is| are|'re) (?:an? |the |your )?(?:direct )?lenders?\b/i.test(
+      line,
+    );
+    const lends = /\b(?:Lamp|we) lends?\b/i.test(line);
+    return advance || calledALoan || lender || lends;
+  });
+}
+
+Deno.test("the marketing check catches the claims Lamp must not make", () => {
+  assertEquals(wrongClaims("<p>Ask about a revenue-based loan.</p>").length, 1);
+  assertEquals(wrongClaims("<p>Revenue-based financing is a loan.</p>").length, 1);
+  assertEquals(wrongClaims("<p>Lamp is a <b>direct lender</b>.</p>").length, 1);
+  assertEquals(wrongClaims("<p>We're your lender. We lend money.</p>").length, 2);
+  assertEquals(wrongClaims("<p>Lamp is a brokerage, not a lender.</p>"), []);
+  assertEquals(wrongClaims("<p>An SBA loan from a bank. It is not a loan.</p>"), []);
+});
+
+Deno.test("no marketing page calls an advance a loan or Lamp a lender", () => {
+  const found: Record<string, string[]> = {};
+  for (const [file, source] of Object.entries(MARKETING)) {
+    const lines = wrongClaims(source);
+    if (lines.length) found[file] = lines;
+  }
+  assertEquals(found, {});
+});
+
+Deno.test("the marketing pages say what Lamp is and what revenue-based financing is", () => {
+  assertEquals(marketing.includes("Lamp is a brokerage, not a lender."), true);
+  assertEquals(
+    /purchase of (?:your |a share of |some of your )?future sales/i.test(marketing),
+    true,
+  );
 });
 
 Deno.test("every page is either read by this test or listed as not public", () => {

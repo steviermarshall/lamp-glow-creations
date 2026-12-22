@@ -40,6 +40,17 @@ export function postalAddress(line: string): PostalAddress {
   };
 }
 
+/** What Lamp arranges, named the way the marketing pages name it. */
+const SERVICES = [
+  "Term loan",
+  "SBA loan",
+  "Line of credit",
+  "Business credit cards",
+  "Equipment financing",
+  "Invoice factoring",
+  "Revenue-based financing",
+];
+
 export function orgJsonLd(site: SiteFacts) {
   return {
     "@context": "https://schema.org",
@@ -53,7 +64,15 @@ export function orgJsonLd(site: SiteFacts) {
     ...(site.phone ? { telephone: site.phone } : {}),
     ...(site.address.trim() ? { address: postalAddress(site.address) } : {}),
     description:
-      "Small-business working capital brokerage. Lamp shops a merchant's file to third-party funders and lays the offers out side by side in plain English.",
+      "Commercial financing for mid-market businesses. Lamp shops a company's file to third-party funders and lays the offers out side by side in plain English.",
     areaServed: site.areaServed.map((name) => ({ "@type": "Country", name })),
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Commercial financing",
+      itemListElement: SERVICES.map((name) => ({
+        "@type": "Offer",
+        itemOffered: { "@type": "Service", name, serviceType: "Commercial financing" },
+      })),
+    },
   };
 }

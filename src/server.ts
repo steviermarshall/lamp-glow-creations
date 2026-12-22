@@ -2,6 +2,7 @@ import "./lib/error-capture.ts";
 
 import { consumeLastCapturedError } from "./lib/error-capture.ts";
 import { renderErrorPage } from "./lib/error-page.ts";
+import { marketingResponse } from "./lib/marketing-pages.ts";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -122,10 +123,23 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-// The server, given how to load TanStack Start's handler. Tests pass a stub handler.
-export function createServer(loadEntry: () => Promise<ServerEntry>): ServerEntry {
+// The server, given how to load TanStack Start's handler and the marketing site's HTML. Tests pass
+// stubs. The marketing pages (src/lib/marketing-pages.ts) are answered here, before the app; if
+// that ever fails, the app still answers with a small page (src/components/site/marketing-route.tsx).
+export function createServer(
+  loadEntry: () => Promise<ServerEntry>,
+  loadMarketing?: () => Promise<string>,
+): ServerEntry {
   return {
     async fetch(request: Request, env: unknown, ctx: unknown) {
+      if (loadMarketing) {
+        try {
+          const page = await marketingResponse(request, loadMarketing);
+          if (page) return withSecurityHeaders(page, request);
+        } catch (error) {
+          console.error(error);
+        }
+      }
       try {
         const handler = await loadEntry();
         const response = await handler.fetch(request, env, ctx);
@@ -144,4 +158,6 @@ export function createServer(loadEntry: () => Promise<ServerEntry>): ServerEntry
   };
 }
 
-export default createServer(getServerEntry);
+export default createServer(getServerEntry, () =>
+  import("./marketing/site.html?raw").then((m) => m.default),
+);

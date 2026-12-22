@@ -4,37 +4,38 @@
 // application asks for both and lets Lamp and funders check credit, and the signed application
 // goes to funders. The site must not say otherwise.
 import { assert } from "jsr:@std/assert@1";
-import faq from "../src/components/site/faq.tsx" with { type: "text" };
-import how from "../src/routes/how-it-works.tsx" with { type: "text" };
+import site from "../src/marketing/site.html" with { type: "text" };
 import link from "../src/components/application/link-application.tsx" with { type: "text" };
 
 Deno.test("no page claims the application is encrypted", () => {
   for (const [name, src] of [
-    ["faq", faq],
-    ["how-it-works", how],
+    ["marketing pages", site],
     ["link-application", link],
   ])
     assert(!/encrypted/i.test(src), name);
 });
 
+/** The words of one marketing page, tags out and curly quotes straightened. */
+const words = (id: string) =>
+  (new RegExp(`<main\\b[^>]*data-page="${id}"[^>]*>([\\s\\S]*?)</main>`).exec(site)?.[1] ?? "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/’/g, "'")
+    .replace(/\s+/g, " ");
+
 Deno.test("the FAQ says the full application asks for the SSN and allows a credit check", () => {
+  const faq = words("faq");
   assert(!faq.includes("we never ask for your Social Security number up front"));
   assert(!faq.includes("they'll tell you what kind of review they run before they run it"));
-  assert(
-    faq.includes(
-      "The full application does: it asks for each owner's Social Security number and date of birth",
-    ),
-  );
+  assert(faq.includes("it asks for each owner's Social Security number and date of birth"));
   assert(
     faq.includes("signing it lets Lamp and the funders who review your file check your credit"),
   );
 });
 
 Deno.test("How it works shows the signed application and who sees the file", () => {
-  assert(!how.includes("no Social Security number at this step"));
-  assert(how.includes("The application in step 2 asks for your Social Security number."));
-  assert(how.includes('title: "Sign the application and upload"'));
-  assert(how.includes("which asks for each owner's Social Security number and date of birth"));
+  const how = words("how-it-works");
+  assert(how.includes("Each owner's Social Security number and date of birth."));
+  assert(how.includes("Your file goes only to the Lamp team and the funders we send it to"));
   assert(!how.includes("Your files are private to you and the Lamp team."));
   assert(!link.includes("Private to you and the Lamp team."));
 });

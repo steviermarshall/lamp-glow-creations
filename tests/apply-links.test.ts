@@ -11,6 +11,8 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { orgJsonLd, postalAddress } from "../src/lib/org-json-ld.ts";
 import { SITE } from "../src/lib/site.ts";
 import { carriedSearch } from "../src/lib/apply.ts";
+import marketingPages from "../src/lib/marketing-pages.ts" with { type: "text" };
+import marketingSite from "../src/marketing/site.html" with { type: "text" };
 import linkApplication from "../src/components/application/link-application.tsx" with { type: "text" };
 import chatMessages from "../src/components/chat/messages.tsx" with { type: "text" };
 import layout from "../src/components/site/layout.tsx" with { type: "text" };
@@ -30,19 +32,13 @@ import startedLeads from "../src/components/staff/started-leads.tsx" with { type
 import today from "../src/components/staff/today.tsx" with { type: "text" };
 import errorPage from "../src/lib/error-page.ts" with { type: "text" };
 import root from "../src/routes/__root.tsx" with { type: "text" };
-import about from "../src/routes/about.tsx" with { type: "text" };
 import account from "../src/routes/account.tsx" with { type: "text" };
 import applicationIndex from "../src/routes/application.index.tsx" with { type: "text" };
 import applyRoute from "../src/routes/apply.tsx" with { type: "text" };
 import applyRepRoute from "../src/routes/apply_.$rep.tsx" with { type: "text" };
 import discordLink from "../src/routes/discord-link.tsx" with { type: "text" };
-import faq from "../src/routes/faq.tsx" with { type: "text" };
-import howItWorks from "../src/routes/how-it-works.tsx" with { type: "text" };
-import home from "../src/routes/index.tsx" with { type: "text" };
 import login from "../src/routes/login.tsx" with { type: "text" };
-import offerCheck from "../src/routes/offer-check.tsx" with { type: "text" };
 import staff from "../src/routes/staff.tsx" with { type: "text" };
-import terms from "../src/routes/terms.tsx" with { type: "text" };
 
 /** Every file in src/ with a link or redirect target in it, by path under src/. */
 const LINKING: Record<string, string> = {
@@ -64,32 +60,19 @@ const LINKING: Record<string, string> = {
   "components/staff/started-leads.tsx": startedLeads,
   "components/staff/today.tsx": today,
   "lib/error-page.ts": errorPage,
+  "lib/marketing-pages.ts": marketingPages,
+  "marketing/site.html": marketingSite,
   "routes/__root.tsx": root,
-  "routes/about.tsx": about,
   "routes/account.tsx": account,
   "routes/apply.tsx": applyRoute,
   "routes/apply_.$rep.tsx": applyRepRoute,
   "routes/discord-link.tsx": discordLink,
-  "routes/faq.tsx": faq,
-  "routes/how-it-works.tsx": howItWorks,
-  "routes/index.tsx": home,
   "routes/login.tsx": login,
-  "routes/offer-check.tsx": offerCheck,
   "routes/staff.tsx": staff,
-  "routes/terms.tsx": terms,
 };
 
 /** The redirects themselves: they are meant to name /apply. */
 const REDIRECTS = ["routes/apply.tsx", "routes/apply_.$rep.tsx"];
-
-/**
- * TEMPORARY: /apply links this PR does not switch. offer-check.tsx is switched by
- * dashboard-measures-claims (same wave). index.tsx (home page tiles and CTAs) and
- * how-it-works.tsx have no owner in this wave: site-copy-matches-flow, a later PR, switches
- * them, so until it merges those links still pay the 307. Remove each entry as its PR merges;
- * once the list is empty the test covers every file.
- */
-const OWNED_ELSEWHERE = ["routes/index.tsx", "routes/how-it-works.tsx", "routes/offer-check.tsx"];
 
 /**
  * Linking files CI does not import: apply-flow.tsx is dead and the remove-dead-leads-endpoint PR
@@ -98,7 +81,7 @@ const OWNED_ELSEWHERE = ["routes/index.tsx", "routes/how-it-works.tsx", "routes/
  */
 const NOT_IMPORTED = ["components/site/apply-flow.tsx"];
 
-const skipped = (path: string) => REDIRECTS.includes(path) || OWNED_ELSEWHERE.includes(path);
+const skipped = (path: string) => REDIRECTS.includes(path);
 
 /** A link or redirect target that is /apply or under it: to="/apply", to: "/apply/x", href={"/apply?..."}. */
 const APPLY_TARGET = /\b(?:to|href)\s*[=:]\s*\{?\s*["'`]\/apply(?=["'`/?#])/g;
