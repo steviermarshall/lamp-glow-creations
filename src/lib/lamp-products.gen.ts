@@ -3,7 +3,7 @@
 // The help chat's server copy of the calculator's maths: public/site/products.js, word for word,
 // between this note and the export. Don't edit it here. Change products.js, then copy it in again;
 // tests/help-chat.test.ts fails while the two differ.
-import type { Products } from "@/lib/help-chat";
+import type { Products } from "./help-chat.ts";
 const window: { LampProducts?: Products } = {};
 // ---- products.js starts here
 // products.js: every kind of financing, with its own amounts, lengths and pricing, and the maths for each.

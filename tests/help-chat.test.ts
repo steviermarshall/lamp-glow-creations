@@ -98,9 +98,8 @@ Deno.test("an advance has a fixed cost and never interest; its length is read in
 });
 
 Deno.test("every product can be worked out, at any size", () => {
-  const list = (TOOLS[2]!.input_schema.properties as Record<string, { enum?: string[] }>)[
-    "product"
-  ]!.enum!;
+  const { product: named } = TOOLS[2]!.input_schema.properties as { product: { enum: string[] } };
+  const list = named.enum;
   assertEquals(list.length, 11);
   for (const product of list)
     for (const amount of [1, 25_000, 500_000, 7_500_000, 90_000_000]) {
