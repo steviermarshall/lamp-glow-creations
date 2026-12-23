@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { card } from "@/components/site/layout";
 import { chip } from "@/components/staff/field-styles";
 import { AiKeyCard } from "@/components/staff/ai-key-card";
+import { HelpChats } from "@/components/staff/help-chats";
 import {
   AI_KIND_COUNT_LABEL,
   AI_KIND_LABEL,
@@ -23,7 +24,7 @@ import type { AiActivity as Data } from "@/lib/ai-activity.server";
  * reader; the Today list and follow-up drafts), each with whether it is running and how much of
  * the month's limit is gone, then every time Claude was used: when, what for, for whom, on which
  * file, whether it worked, and the cost. It reads Lamp's own logs through /api/ai/activity and
- * changes nothing.
+ * changes nothing. The website's help chat has a card of its own (help-chats.tsx).
  */
 async function load(): Promise<Data> {
   const sb = getSupabase();
@@ -164,6 +165,8 @@ export function AiActivity() {
               );
             })}
           </div>
+
+          <HelpChats hasKey={data.key.source !== null} />
 
           <dl className="mt-4 grid gap-4 sm:grid-cols-3">
             {AI_KINDS.map((k) => {
