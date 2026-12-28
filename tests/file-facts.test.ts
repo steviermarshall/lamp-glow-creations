@@ -14,12 +14,10 @@ import {
   tally,
 } from "../src/lib/file-facts.ts";
 import { QUESTIONS } from "../src/lib/apply.ts";
-import { answered, cleanCallForm, detailsFromCall, emptyCallForm } from "../src/lib/call-form.ts";
+import { answered, callAnswers, cleanCallForm, emptyCallForm } from "../src/lib/call-form.ts";
+import facts from "../supabase/migrations/20261229130000_file_facts.sql" with { type: "text" };
+import form from "../supabase/migrations/20261229140000_first_call_form.sql" with { type: "text" };
 
-const sql = (name: string) =>
-  Deno.readTextFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url));
-const facts = sql("20261229130000_file_facts");
-const form = sql("20261229140000_first_call_form");
 const inSql = (text: string, ids: readonly string[]) =>
   text.includes(ids.map((x) => `'${x}'`).join(","));
 
@@ -125,35 +123,17 @@ Deno.test("the application opens with what the call covered, and no SSN or birth
       { funder: "", balance: "", payment: "" },
     ],
   };
-  const d = detailsFromCall(f, {
-    business_name: "Made Up Diner",
-    first_name: "Pat",
-    last_name: "Sample",
-    phone: "5550100",
-    email: "pat@example.test",
+  assertEquals(callAnswers(f), {
+    state: "NJ",
+    liens: null, // not sure stays theirs to answer
+    ownership: "60",
+    balances: [{ funder: "Example Fund", current: "12k", payment: "300" }],
+    funded: "yes",
   });
-  assertEquals(d.business.legal_name, "Made Up Diner");
-  assertEquals(d.business.industry, "Restaurant or bar");
-  assertEquals(d.business.state, "NJ");
-  assertEquals(d.business.liens, "", "not sure stays theirs to answer");
-  assertEquals(d.business.monthly_revenue, "", "a range is not an exact figure");
-  assertEquals(d.request.uses, ["payroll"]);
-  assertEquals(d.request.funded, "yes");
-  assertEquals(d.balances.length, 1);
-  assertEquals(d.balances[0]!.funder, "Example Fund");
-  const o = d.owners[0]!;
-  assertEquals([o.first, o.last, o.ownership, o.credit], ["Pat", "Sample", "60", "Under 550"]);
-  assertEquals([o.ssn, o.dob], ["", ""]);
-  assertEquals(
-    detailsFromCall(emptyCallForm(), {
-      business_name: null,
-      first_name: null,
-      last_name: null,
-      phone: null,
-      email: null,
-    }).request.funded,
-    "",
-  );
+  assertEquals(callAnswers({ ...emptyCallForm(), position_count: 0 }).funded, "no");
+  assertEquals(callAnswers(emptyCallForm()).funded, "", "nothing asked, nothing answered");
+  const kept = Object.keys(emptyCallForm()).join(" ");
+  assert(!/ssn|social|dob|birth/i.test(kept), "the call form has no such box");
 });
 
 Deno.test("half a call form saves clean", () => {

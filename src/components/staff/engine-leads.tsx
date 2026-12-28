@@ -25,7 +25,7 @@ import { LEAD_WORKED_EVENT } from "@/lib/focus";
 import { SpeakButton } from "@/components/staff/speak-button";
 import { CallLine, GradeSelect, LogCall } from "@/components/staff/log-call";
 import { CallFormPanel, savedCallForm } from "@/components/staff/call-form";
-import { detailsFromCall } from "@/lib/call-form";
+import { detailsFromCall } from "@/lib/call-to-application";
 import { postAsMe } from "@/lib/server-api";
 import {
   GRADES,

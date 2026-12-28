@@ -1,11 +1,4 @@
-import { labelFor, QUESTIONS, type ChoiceKey } from "@/lib/apply";
-import {
-  emptyBalance,
-  MAX_BALANCES,
-  prefill,
-  withQuickAnswers,
-  type Details,
-} from "@/lib/application-details";
+import { labelFor, QUESTIONS, type ChoiceKey } from "./apply.ts";
 
 // The first call form (migration 20261229140000_first_call_form.sql): what a rep learns on the
 // first real call, as fields, one per lead. No SSN and no date of birth. Pure helpers.
@@ -86,49 +79,20 @@ export const callFormLine = (f: CallForm) =>
   QUESTIONS.flatMap((q) => labelFor(q.key, f[q.key] ?? undefined) ?? []).join(" · ");
 
 /**
- * The application, started with what the call already covered. Ranges (amount, revenue, time in
- * business) stay on the call form: the application asks for exact figures.
+ * What the call settles on the application. Ranges (amount, revenue, time in business) stay on the
+ * call form: the application asks for exact figures. "" or null leaves the question to them.
  */
-export function detailsFromCall(
-  f: CallForm,
-  who: {
-    business_name: string | null;
-    first_name: string | null;
-    last_name: string | null;
-    phone: string | null;
-    email: string | null;
-  },
-): Details {
-  const d = withQuickAnswers(prefill({ ...who, purpose: f.purpose }), {
-    ...(f.industry ? { industry: f.industry } : {}),
-    ...(f.credit ? { credit: f.credit } : {}),
-  });
-  const rows = listedPositions(f).slice(0, MAX_BALANCES);
-  const owner = d.owners[0]!;
+export function callAnswers(f: CallForm) {
+  const balances = listedPositions(f).map((p) => ({
+    funder: p.funder.trim(),
+    current: p.balance.trim(),
+    payment: p.payment.trim(),
+  }));
   return {
-    ...d,
-    business: {
-      ...d.business,
-      state: f.state ?? d.business.state,
-      liens: f.liens === "yes" || f.liens === "no" ? f.liens : d.business.liens,
-    },
-    owners: [
-      {
-        ...owner,
-        last: who.last_name ?? owner.last,
-        ownership: f.ownership_pct !== null ? String(f.ownership_pct) : owner.ownership,
-      },
-      ...d.owners.slice(1),
-    ],
-    balances: rows.map((p) => ({
-      ...emptyBalance(),
-      funder: p.funder.trim(),
-      current: p.balance.trim(),
-      payment: p.payment.trim(),
-    })),
-    request: {
-      ...d.request,
-      funded: rows.length || f.position_count ? "yes" : f.position_count === 0 ? "no" : "",
-    },
-  };
+    state: f.state,
+    liens: f.liens === "yes" || f.liens === "no" ? f.liens : null,
+    ownership: f.ownership_pct !== null ? String(f.ownership_pct) : null,
+    balances,
+    funded: balances.length || f.position_count ? "yes" : f.position_count === 0 ? "no" : "",
+  } as const;
 }
