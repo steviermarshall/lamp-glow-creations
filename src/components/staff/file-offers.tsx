@@ -18,6 +18,9 @@ import {
 } from "@/lib/money";
 import { Field } from "@/components/staff/fields";
 import { chip, chipDark, input, textarea } from "@/components/staff/field-styles";
+import { DeclineDialog } from "@/components/staff/decline-dialog";
+import { boxLine, declineLabel, type Box } from "@/lib/file-facts";
+import { factsDb } from "@/lib/file-facts-db";
 
 /**
  * Funders and offers on one file: which funders it went to, what each came back with, which
@@ -88,6 +91,10 @@ export function FileOffers({
   const [busy, setBusy] = useState<string | null>(null);
   const [panel, setPanel] = useState<"send" | "offer" | null>(null);
   const loadSeq = useRef(0);
+  // why each funder declined and which rules the file met when it went out; empty on an older database
+  const [codes, setCodes] = useState<Map<string, string | null> | null>(null);
+  const [boxes, setBoxes] = useState<Map<string, Box>>(new Map());
+  const [declining, setDeclining] = useState<Submission | null>(null);
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -141,6 +148,27 @@ export function FileOffers({
       })),
     );
     setDeal((d.data as Deal | null) ?? null);
+    const db = factsDb();
+    if (!db) return;
+    const [c, b] = await Promise.all([
+      db.from("submissions").select("id,decline_code").eq("application_id", fileId),
+      db
+        .from("file_boxes")
+        .select("submission_id,in_box,misses,to_check,fits,lenders,made_at")
+        .eq("application_id", fileId),
+    ]);
+    if (seq !== loadSeq.current) return;
+    setCodes(
+      c.error
+        ? null
+        : new Map(
+            (c.data as { id: string; decline_code: string | null }[]).map((x) => [
+              x.id,
+              x.decline_code,
+            ]),
+          ),
+    );
+    setBoxes(new Map(((b.data as Box[] | null) ?? []).map((x) => [x.submission_id, x])));
   }, [fileId]);
 
   useEffect(() => {
@@ -282,6 +310,11 @@ export function FileOffers({
             >
               <span className="font-semibold">{name(s.funder_id)}</span>
               <span className="text-smoke">sent {stamp(s.submitted_at)}</span>
+              {s.status === "declined" && codes && (
+                <span className="font-medium" data-decline-code={codes.get(s.id) ?? "none"}>
+                  · {declineLabel(codes.get(s.id))}
+                </span>
+              )}
               {s.decline_reason && <span className="text-smoke">· {s.decline_reason}</span>}
               <select
                 aria-label={`Status with ${name(s.funder_id)}`}
@@ -290,10 +323,7 @@ export function FileOffers({
                 disabled={busy === s.id}
                 onChange={async (e) => {
                   const status = e.target.value as SubmissionStatus;
-                  const reason =
-                    status === "declined"
-                      ? (window.prompt("Why did they decline? (optional)") ?? "").trim()
-                      : "";
+                  if (status === "declined") return setDeclining(s);
                   await run(
                     s.id,
                     async () =>
@@ -301,7 +331,6 @@ export function FileOffers({
                         .from("submissions")
                         .update({
                           status,
-                          decline_reason: status === "declined" ? reason || null : s.decline_reason,
                           decided_at: status === "submitted" ? null : new Date().toISOString(),
                         })
                         .eq("id", s.id),
@@ -315,9 +344,36 @@ export function FileOffers({
                   </option>
                 ))}
               </select>
+              {boxes.get(s.id) && (
+                <p className="basis-full text-xs text-smoke" data-box>
+                  {boxLine(boxes.get(s.id)!)}
+                </p>
+              )}
             </li>
           ))}
         </ul>
+      )}
+      {declining && (
+        <DeclineDialog
+          what={`${name(declining.funder_id)}'s answer`}
+          onCancel={() => setDeclining(null)}
+          onSave={async (code, note) => {
+            const { error: e } = await factsDb()!
+              .from("submissions")
+              .update({
+                status: "declined",
+                decline_code: code,
+                decline_reason: note || null,
+                decided_at: new Date().toISOString(),
+              })
+              .eq("id", declining.id);
+            if (e) return e.message;
+            setDeclining(null);
+            await load();
+            onChange();
+            return "";
+          }}
+        />
       )}
 
       <h4 className="mt-5 text-xs font-semibold uppercase tracking-wide text-smoke">Offers</h4>

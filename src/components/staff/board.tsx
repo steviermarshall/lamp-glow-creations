@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { age, STAGE_LABEL, STAGES, type Stage } from "@/lib/staff";
 import { card } from "@/components/site/layout";
 import { boardFilter, watching } from "@/lib/team-lead";
+import { DeclineDialog } from "@/components/staff/decline-dialog";
+import { declineFile } from "@/lib/file-facts-db";
 
 type Row = {
   id: string | null;
@@ -129,6 +131,9 @@ export function Board({
     return `${r?.name ?? slug}${lead ? ` · ${lead.split(" ")[0]}'s team` : ""}`;
   };
 
+  // a card on its way to Declined waits here for its reason
+  const [declining, setDeclining] = useState<Row | null>(null);
+
   /** Moves a file to a stage: on the board at once, put back if the database refuses. */
   async function move(id: string, to: Stage) {
     const before = rows?.find((r) => r.id === id);
@@ -141,6 +146,7 @@ export function Board({
       return;
     }
     setError("");
+    if (to === "declined") return setDeclining(before);
     setRows((rs) => rs?.map((r) => (r.id === id ? { ...r, status: to } : r)) ?? rs);
     const sb = getSupabase();
     const res = sb
@@ -160,6 +166,21 @@ export function Board({
 
   return (
     <div className="mt-8">
+      {declining?.id && (
+        <DeclineDialog
+          what={declining.business_name || "This file"}
+          onCancel={() => setDeclining(null)}
+          onSave={async (code, note) => {
+            const id = declining.id!;
+            const err = await declineFile(id, code, note);
+            if (err) return err;
+            setRows((rs) => rs?.map((r) => (r.id === id ? { ...r, status: "declined" } : r)) ?? rs);
+            setDeclining(null);
+            void logActivity("change_stage", { applicationId: id, detail: "declined" });
+            return "";
+          }}
+        />
+      )}
       <div className="flex flex-wrap items-end gap-3">
         <div
           role="group"

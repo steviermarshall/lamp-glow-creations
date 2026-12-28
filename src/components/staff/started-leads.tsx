@@ -9,6 +9,15 @@ import { tel } from "@/lib/engine-leads";
 import { isStage, STAGE_INFO, type Stage } from "@/lib/application-progress";
 import { leadLeftAt } from "@/lib/finish-reminders";
 import { ReminderStatus } from "@/components/staff/reminder-status";
+import { useWebLeadCalls, WebLeadCalls } from "@/components/staff/web-lead-calls";
+import {
+  arrange,
+  GRADES,
+  LEAD_ORDERS,
+  LEAD_ORDER_LABEL,
+  type Grade,
+  type LeadOrder,
+} from "@/lib/lead-calls";
 
 /**
  * Started, not signed: people who gave their name and number on a rep's public link (online or
@@ -45,6 +54,10 @@ export function StartedLeads({
 }) {
   const [rows, setRows] = useState<Lead[] | null>(null);
   const [error, setError] = useState("");
+  const [order, setOrder] = useState<LeadOrder>("best");
+  const [grade, setGrade] = useState<Grade | "none" | "">("");
+  const calls = useWebLeadCalls((rows ?? []).map((r) => r.id));
+  const shown = arrange(rows ?? [], calls.calls, order, grade);
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -85,16 +98,50 @@ export function StartedLeads({
         People who gave their name and number on {isAdmin ? "a rep's" : "your"} public link in the
         last {DAYS} days and haven't signed, with how far they got and what to cover when you call.
       </p>
-      {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+      {(error || calls.error) && (
+        <p className="mt-3 text-sm text-destructive">{error || calls.error}</p>
+      )}
+      {calls.calls && !!rows?.length && (
+        <div className="mt-3 flex flex-wrap gap-2 text-xs">
+          <select
+            className="rounded-full bg-white px-3 py-1.5 ring-1 ring-line"
+            value={order}
+            onChange={(e) => setOrder(e.target.value as LeadOrder)}
+            aria-label="Order"
+          >
+            {LEAD_ORDERS.map((o) => (
+              <option key={o} value={o}>
+                {o === "best" ? "Newest first" : LEAD_ORDER_LABEL[o]}
+              </option>
+            ))}
+          </select>
+          <select
+            className="rounded-full bg-white px-3 py-1.5 ring-1 ring-line"
+            value={grade}
+            onChange={(e) => setGrade(e.target.value as Grade | "none" | "")}
+            aria-label="Grade"
+          >
+            <option value="">Any grade</option>
+            {GRADES.map((g) => (
+              <option key={g} value={g}>
+                Grade {g}
+              </option>
+            ))}
+            <option value="none">Not graded</option>
+          </select>
+        </div>
+      )}
       {rows === null ? (
         <div className="grid place-items-center py-8">
           <Loader2 className="size-5 animate-spin text-smoke" />
         </div>
       ) : rows.length === 0 ? (
         <p className="mt-3 text-sm text-smoke">Nobody waiting.</p>
+      ) : shown.length === 0 ? (
+        <p className="mt-3 text-sm text-smoke">Nobody with that grade.</p>
       ) : (
         <ul className="mt-3 divide-y divide-line">
-          {rows.map((r) => {
+          {shown.map((r) => {
             const a = r.answers ?? {};
             const p = (a["progress"] ?? {}) as Progress;
             const stage: Stage = isStage(p.stage) ? p.stage : "contact";
@@ -129,6 +176,7 @@ export function StartedLeads({
                 </div>
                 <p className="mt-1 text-sm">{STAGE_INFO[stage].label}</p>
                 <p className="mt-0.5 text-xs text-smoke">On the call: {STAGE_INFO[stage].call}</p>
+                <WebLeadCalls compact id={r.id} name={r.first_name} from={calls} className="mt-2" />
                 <ReminderStatus
                   kind="lead"
                   id={r.id}

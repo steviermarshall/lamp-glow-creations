@@ -9,6 +9,10 @@ import { tel } from "@/lib/engine-leads";
 import { isStage, STAGE_INFO, STAGES, type Stage } from "@/lib/application-progress";
 import { NotesCalls } from "@/components/staff/notes-calls";
 import { labelFor, QUESTIONS } from "@/lib/apply";
+import { useWebLeadCalls, WebLeadCalls } from "@/components/staff/web-lead-calls";
+import { CallFormPanel } from "@/components/staff/call-form";
+import { sourceLabel } from "@/lib/file-facts";
+import { factsDb } from "@/lib/file-facts-db";
 
 /**
  * A lead's profile (staff only): someone who gave their name, phone and email on a rep's link or the
@@ -49,6 +53,22 @@ export function LeadProfile({
   const [file, setFile] = useState<{ business_name: string | null; status: string } | null>(null);
   const [notesOff, setNotesOff] = useState(false);
   const noNotes = useCallback(() => setNotesOff(true), []);
+  const calls = useWebLeadCalls([leadId]);
+  const [talked, setTalked] = useState(0);
+  // null until the database keeps a source on every lead
+  const [source, setSource] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void factsDb()
+      ?.from("leads")
+      .select("source_tag")
+      .eq("id", leadId)
+      .maybeSingle()
+      .then(({ data }) => live && setSource((data?.["source_tag"] as string | null) ?? null));
+    return () => {
+      live = false;
+    };
+  }, [leadId]);
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -185,6 +205,27 @@ export function LeadProfile({
             </p>
           )}
 
+          <WebLeadCalls
+            id={lead.id}
+            name={name}
+            from={calls}
+            className="mt-5"
+            onTalked={() => setTalked((t) => t + 1)}
+          />
+          {calls.error && <p className="mt-2 text-sm text-destructive">{calls.error}</p>}
+          {calls.calls?.[lead.id] && (
+            <CallFormPanel
+              key={lead.id}
+              lead={{ web: lead.id }}
+              name={name}
+              grade={calls.calls[lead.id]?.grade}
+              saving={calls.saving === lead.id}
+              onGrade={(g) => void calls.setGrade(lead.id, g)}
+              onCall={() => calls.log(lead.id, "talked")}
+              talked={talked}
+            />
+          )}
+
           {notesOff ? (
             <p className="mt-6 text-sm text-smoke">
               Notes on leads start once the database update runs.
@@ -264,6 +305,12 @@ export function LeadProfile({
           <section className={cn(card, "p-6 text-sm")}>
             <h3 className="font-display text-lg font-semibold">How they came in</h3>
             <dl className="mt-3 space-y-3">
+              {source && (
+                <div data-source-tag={source}>
+                  <dt className="text-xs text-smoke">Source</dt>
+                  <dd className="font-semibold">{sourceLabel(source)}</dd>
+                </div>
+              )}
               <div>
                 <dt className="text-xs text-smoke">Through</dt>
                 <dd>{fromLink ? `${repName(lead.rep_slug)}'s link (${form})` : "The website"}</dd>

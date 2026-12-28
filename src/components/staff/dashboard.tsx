@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownRight, ArrowUpRight, Loader2, Minus, RefreshCw } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
+import { FileReports } from "@/components/staff/file-reports";
 import { cn } from "@/lib/utils";
 import { card } from "@/components/site/layout";
 import { STAGE_LABEL, type Stage } from "@/lib/staff";
@@ -772,6 +773,8 @@ export function Dashboard({ isAdmin, repSlug }: { isAdmin: boolean; repSlug: str
           )}
 
           {/* ---------------- website (admins) ---------------- */}
+          {isAdmin && <FileReports />}
+
           {isAdmin && web && (
             <Section
               title="Website"

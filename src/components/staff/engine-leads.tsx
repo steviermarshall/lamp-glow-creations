@@ -23,6 +23,20 @@ import { resultLine } from "@/lib/smart-lead-result";
 import { SmartLeadResult } from "@/components/staff/smart-lead-result";
 import { LEAD_WORKED_EVENT } from "@/lib/focus";
 import { SpeakButton } from "@/components/staff/speak-button";
+import { CallLine, GradeSelect, LogCall } from "@/components/staff/log-call";
+import { CallFormPanel, savedCallForm } from "@/components/staff/call-form";
+import { detailsFromCall } from "@/lib/call-form";
+import { postAsMe } from "@/lib/server-api";
+import {
+  GRADES,
+  LEAD_ORDERS,
+  LEAD_ORDER_LABEL,
+  orderColumns,
+  statusAfter,
+  type CallResult,
+  type Grade,
+  type LeadOrder,
+} from "@/lib/lead-calls";
 import { Conversations } from "@/components/staff/conversations";
 import { localTime, openWord } from "@/lib/local-time";
 import { fitTo, joinSpoken, paperLink } from "@/lib/spoken-notes";
@@ -110,6 +124,11 @@ type Row = {
   /** How sure the engine is of `email`, and where it came from; missing on an older database. */
   email_confidence?: string | null;
   email_method?: string | null;
+  /** Calls and grade; missing on an older database. */
+  call_count?: number | null;
+  last_called_at?: string | null;
+  calls_at_least?: boolean | null;
+  grade?: string | null;
 };
 
 type ContactPatch = Pick<Row, "contact_name" | "contact_email" | "contact_phone" | "notes">;
@@ -122,6 +141,8 @@ const BASE_COLUMNS =
   "id,name,phone,email,city,state,industry,tier,need,reason,signals,status,notes,rep_slug,first_found,pushed_at,worked_at,contact_name,contact_email,contact_phone,contact_updated_at";
 // where the engine's address came from (20261120190000_engine_lead_email_source.sql)
 const COLUMNS = `${BASE_COLUMNS},email_confidence,email_method`;
+// calls logged and the rep's grade (20261229120000_calls_and_grade.sql)
+const CALL_COLUMNS = `${COLUMNS},call_count,last_called_at,calls_at_least,grade`;
 const LIMIT = 300;
 /** This browser remembers whose leads an admin last picked. */
 const OWNER_KEY = "lamp.engine-leads.owner";
@@ -140,6 +161,11 @@ export function EngineLeads({
 }) {
   const [tier, setTier] = useState<string>(isAdmin ? "A" : "");
   const [status, setStatus] = useState<string>("new");
+  const [order, setOrder] = useState<LeadOrder>("best");
+  // "" is every grade, "none" the ones not graded yet
+  const [grade, setGrade] = useState<Grade | "none" | "">("");
+  // false until the calls and grade columns are in the database: the list works without them
+  const [callsReady, setCallsReady] = useState(true);
   // admins only: whose leads (reps see only their own, the database decides)
   const [owner, setOwnerState] = useState<LeadOwner>("");
   const [ownerReady, setOwnerReady] = useState(!isAdmin);
@@ -220,7 +246,7 @@ export function EngineLeads({
     setError("");
     setSelected(new Set());
     (async () => {
-      const load = (columns: string) => {
+      const load = (columns: string, calls = false) => {
         if (focus) return sb.from("engine_leads").select(columns).eq("id", focus).limit(1);
         let q = sb.from("engine_leads").select(columns).not("phone", "is", null).neq("phone", "");
         // a search looks through every tier and status, so a lead is found wherever it sits
@@ -233,19 +259,30 @@ export function EngineLeads({
           if (who.kind === "rep") q = q.eq("rep_slug", who.slug);
           if (who.kind === "none") q = q.is("rep_slug", null);
         }
+        if (calls && grade && !query)
+          q = grade === "none" ? q.is("grade", null) : q.eq("grade", grade);
         const match = searchFilter(query);
         if (match) q = q.or(match);
+        if (calls)
+          for (const c of orderColumns(order))
+            q = q.order(c.column, { ascending: c.ascending, nullsFirst: c.nullsFirst });
         return q
           .order("need", { ascending: false, nullsFirst: false })
           .order("first_found", { ascending: false })
           .order("id")
           .limit(LIMIT);
       };
-      let { data, error: err } = await load(COLUMNS);
-      // before the email source columns exist the list still loads, without them
-      if (err && (err.code === "42703" || err.code === "PGRST204"))
-        ({ data, error: err } = await load(BASE_COLUMNS));
+      const older = (e: { code?: string } | null) => e?.code === "42703" || e?.code === "PGRST204";
+      let calls = true;
+      let { data, error: err } = await load(CALL_COLUMNS, true);
+      // before the newer columns exist the list still loads, without them
+      if (older(err)) {
+        calls = false;
+        ({ data, error: err } = await load(COLUMNS));
+      }
+      if (older(err)) ({ data, error: err } = await load(BASE_COLUMNS));
       if (!live) return;
+      setCallsReady(calls);
       if (err) {
         setError("Couldn't load the engine leads. Refresh to try again.");
         setRows([]);
@@ -256,7 +293,7 @@ export function EngineLeads({
     return () => {
       live = false;
     };
-  }, [tier, status, query, reload, owner, ownerReady, isAdmin, repSlug, focus]);
+  }, [tier, status, query, reload, owner, ownerReady, isAdmin, repSlug, focus, order, grade]);
 
   // a link to one lead opens its page once, as soon as the lead has loaded
   const [focusOpened, setFocusOpened] = useState<number | null>(null);
@@ -287,11 +324,68 @@ export function EngineLeads({
                   status: next,
                   worked_at: new Date().toISOString(),
                   rep_slug: r.rep_slug ?? repSlug,
+                  // New to Called or No answer is a call; the database counts the same one
+                  ...(callsReady &&
+                  r.status === "new" &&
+                  (next === "called" || next === "no_answer")
+                    ? {
+                        call_count: (r.call_count ?? 0) + 1,
+                        last_called_at: new Date().toISOString(),
+                      }
+                    : {}),
                 }
               : r,
           )
         : rs,
     );
+  }
+
+  /** One press, one call. The database counts it, stamps it and sets the matching status. */
+  async function logCall(row: Row, result: CallResult): Promise<boolean> {
+    const sb = getSupabase();
+    if (!sb) return false;
+    setError("");
+    setSaving(row.id);
+    const { data, error: err } = await sb.rpc("log_call", {
+      _result: result,
+      _engine_lead: row.id,
+    });
+    setSaving(null);
+    if (err) {
+      setError(`Couldn't log the call to ${row.name ?? "that lead"}: ${err.message}`);
+      return false;
+    }
+    window.dispatchEvent(new Event(LEAD_WORKED_EVENT));
+    const at = new Date().toISOString();
+    setRows((rs) =>
+      rs
+        ? rs.map((r) =>
+            r.id === row.id
+              ? {
+                  ...r,
+                  call_count: data ?? (r.call_count ?? 0) + 1,
+                  last_called_at: at,
+                  worked_at: at,
+                  status: statusAfter(r.status, result),
+                }
+              : r,
+          )
+        : rs,
+    );
+    return true;
+  }
+
+  async function saveGrade(row: Row, next: Grade | null) {
+    const sb = getSupabase();
+    if (!sb || next === (row.grade ?? null)) return;
+    setSaving(row.id);
+    const { error: err } = await sb.from("engine_leads").update({ grade: next }).eq("id", row.id);
+    setSaving(null);
+    if (err) {
+      setError(`Couldn't grade ${row.name ?? "that lead"}: ${err.message}`);
+      return;
+    }
+    setRows((rs) => (rs ? rs.map((r) => (r.id === row.id ? { ...r, grade: next } : r)) : rs));
   }
 
   async function assignRep(row: Row, next: string) {
@@ -501,6 +595,46 @@ export function EngineLeads({
             ))}
           </select>
         </label>
+        {callsReady && (
+          <>
+            <label className="text-sm">
+              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-smoke">
+                Grade
+              </span>
+              <select
+                className={filterSelect}
+                value={grade}
+                onChange={(e) => setGrade(e.target.value as Grade | "none" | "")}
+                data-lead-grade
+              >
+                <option value="">Any grade</option>
+                {GRADES.map((g) => (
+                  <option key={g} value={g}>
+                    Grade {g}
+                  </option>
+                ))}
+                <option value="none">Not graded</option>
+              </select>
+            </label>
+            <label className="text-sm">
+              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-smoke">
+                Order
+              </span>
+              <select
+                className={filterSelect}
+                value={order}
+                onChange={(e) => setOrder(e.target.value as LeadOrder)}
+                data-lead-order
+              >
+                {LEAD_ORDERS.map((o) => (
+                  <option key={o} value={o}>
+                    {LEAD_ORDER_LABEL[o]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
         <label className="col-span-2 min-w-[14rem] flex-1 text-sm sm:max-w-sm">
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-smoke">
             Search
@@ -648,6 +782,8 @@ export function EngineLeads({
                     onPick={(on) => pick(r.id, on)}
                     onOpen={() => setOpenId(r.id)}
                     onStatus={(next) => void setLeadStatus(r, next)}
+                    onLog={callsReady ? (res) => void logCall(r, res) : undefined}
+                    onGrade={(g) => void saveGrade(r, g)}
                     onRep={(slug) => void assignRep(r, slug)}
                   />
                 ))}
@@ -823,6 +959,23 @@ export function EngineLeads({
                           {age(r.worked_at)}
                         </span>
                       )}
+                      {callsReady && (
+                        <div className="mt-2 grid justify-items-start gap-1.5">
+                          <CallLine row={r} />
+                          <LogCall
+                            compact
+                            name={r.name}
+                            saving={saving === r.id}
+                            onLog={(res) => void logCall(r, res)}
+                          />
+                          <GradeSelect
+                            name={r.name}
+                            grade={r.grade}
+                            saving={saving === r.id}
+                            onGrade={(g) => void saveGrade(r, g)}
+                          />
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-smoke">
                       {isAdmin ? (
@@ -878,6 +1031,8 @@ export function EngineLeads({
               saving={saving === openRow.id}
               repName={repName(openRow.rep_slug)}
               onStatus={(next) => void setLeadStatus(openRow, next)}
+              onLog={callsReady ? (res) => logCall(openRow, res) : undefined}
+              onGrade={(g) => void saveGrade(openRow, g)}
               onRep={(slug) => void assignRep(openRow, slug)}
               onSave={(patch) => saveContact(openRow, patch)}
               onSend={canPick(openRow) ? (kind) => openSend(openRow, kind) : undefined}
@@ -963,6 +1118,8 @@ function LeadCard({
   onPick,
   onOpen,
   onStatus,
+  onLog,
+  onGrade,
   onRep,
 }: {
   row: Row;
@@ -975,6 +1132,9 @@ function LeadCard({
   onPick: (on: boolean) => void;
   onOpen: () => void;
   onStatus: (next: EngineStatus) => void;
+  /** Missing until the database can count calls. */
+  onLog?: ((result: CallResult) => void) | undefined;
+  onGrade: (g: Grade | null) => void;
   onRep: (slug: string) => void;
 }) {
   const type = leadType(r.signals);
@@ -1068,6 +1228,21 @@ function LeadCard({
         {r.worked_at && (
           <p className="text-xs tabular-nums text-smoke">Status set {age(r.worked_at)}</p>
         )}
+        {onLog && (
+          <>
+            <LogCall name={r.name} saving={saving} onLog={onLog} />
+            <div className="flex items-center justify-between gap-2">
+              <CallLine row={r} />
+              <GradeSelect
+                name={r.name}
+                grade={r.grade}
+                saving={saving}
+                onGrade={onGrade}
+                className="min-h-11 px-4 text-base"
+              />
+            </div>
+          </>
+        )}
         {isAdmin ? (
           <select
             className={phoneSelect}
@@ -1134,6 +1309,8 @@ function LeadPage({
   saving,
   repName,
   onStatus,
+  onLog,
+  onGrade,
   onRep,
   onSave,
   onSend,
@@ -1146,6 +1323,9 @@ function LeadPage({
   saving: boolean;
   repName: string | null;
   onStatus: (next: EngineStatus) => void;
+  /** Missing until the database can count calls. */
+  onLog?: ((result: CallResult) => Promise<boolean>) | undefined;
+  onGrade: (g: Grade | null) => void;
   onRep: (slug: string) => void;
   onSave: (patch: ContactPatch) => Promise<string>;
   /** Opens the email to send, on the kind picked. Missing when this lead can't be sent to. */
@@ -1158,6 +1338,7 @@ function LeadPage({
   const [starting, setStarting] = useState(false);
   // Start application logs the conversation on the server; this shows it here
   const [convTick, setConvTick] = useState(0);
+  const [talked, setTalked] = useState(0);
   // where the engine's address came from, to confirm on the call
   const emailSource = emailSourceLine(row.email_confidence, row.email_method);
   const why = splitWhy(row.reason);
@@ -1188,6 +1369,34 @@ function LeadPage({
         : "";
 
   /**
+   * The first call form's answers go onto the link as its first draft, through the same route the
+   * application itself saves with. A link someone already filled in keeps what it has. If this
+   * fails the application still opens, without them.
+   */
+  async function startWithCall(url: string, inviteId: string | undefined, seed: SendSeed) {
+    try {
+      const token = new URL(url).searchParams.get("i");
+      const sb = getSupabase();
+      if (!token || !inviteId || !sb) return;
+      const [form, had] = await Promise.all([
+        savedCallForm({ engine: row.id }),
+        sb.from("application_invites").select("draft_saved_at").eq("id", inviteId).maybeSingle(),
+      ]);
+      if (!form || had.error || !had.data || had.data.draft_saved_at) return;
+      const draft = detailsFromCall(form, {
+        business_name: seed.business_name ?? null,
+        first_name: seed.first_name ?? null,
+        last_name: seed.last_name ?? null,
+        phone: seed.phone ?? null,
+        email: seed.email ?? null,
+      });
+      await postAsMe("/api/application/draft", { action: "save", token, draft, step: 0 });
+    } catch {
+      /* the rep fills it in by hand */
+    }
+  }
+
+  /**
    * Start application: save what's typed, make this merchant's personal link (no email goes
    * out), and open its paper application in a new tab for the rep to fill in with them on the
    * phone.
@@ -1213,6 +1422,7 @@ function LeadPage({
       });
       if (!res?.url) throw new Error(res?.detail || "Couldn't make the application link.");
       // the paper application, the one-page form Stevie prefers, in the rep's fill-in mode
+      await startWithCall(res.url, res.invite_id, seed);
       const paper = paperLink(res.url);
       const url = `${paper}${paper.includes("?") ? "&" : "?"}fill=rep`;
       if (tab) tab.location.href = url;
@@ -1262,6 +1472,29 @@ function LeadPage({
           <span className="text-smoke">Found {row.first_found ?? age(row.pushed_at)}</span>
         </div>
       </SheetHeader>
+
+      {onLog && (
+        <div className="mt-5 grid gap-2">
+          <LogCall
+            name={row.name}
+            saving={saving}
+            onLog={async (r) => {
+              // Talked is counted here; the form it opens doesn't count it again
+              if ((await onLog(r)) && r === "talked") setTalked((t) => t + 1);
+            }}
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <CallLine row={row} />
+            <GradeSelect
+              name={row.name}
+              grade={row.grade}
+              saving={saving}
+              onGrade={onGrade}
+              className="max-md:min-h-11 max-md:px-4 max-md:text-base"
+            />
+          </div>
+        </div>
+      )}
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         {row.phone && (
@@ -1314,6 +1547,19 @@ function LeadPage({
       </div>
 
       {row.status === "callback" && <CallbackPicker leadId={row.id} />}
+
+      {onLog && (
+        <CallFormPanel
+          key={row.id}
+          lead={{ engine: row.id }}
+          name={row.name}
+          grade={row.grade}
+          saving={saving}
+          onGrade={onGrade}
+          onCall={() => onLog("talked")}
+          talked={talked}
+        />
+      )}
 
       <section className={cn(card, "mt-5 p-5")} data-lead-contact>
         <h3 className="text-sm font-semibold">What you got on the call</h3>

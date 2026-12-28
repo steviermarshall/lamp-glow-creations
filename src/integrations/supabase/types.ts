@@ -1283,6 +1283,10 @@ export type Database = {
       }
       engine_leads: {
         Row: {
+          call_count: number
+          calls_at_least: boolean
+          grade: string | null
+          last_called_at: string | null
           city: string | null
           contact_email: string | null
           contact_name: string | null
@@ -1310,6 +1314,10 @@ export type Database = {
           worked_at: string | null
         }
         Insert: {
+          call_count?: number
+          calls_at_least?: boolean
+          grade?: string | null
+          last_called_at?: string | null
           city?: string | null
           contact_email?: string | null
           contact_name?: string | null
@@ -1337,6 +1345,10 @@ export type Database = {
           worked_at?: string | null
         }
         Update: {
+          call_count?: number
+          calls_at_least?: boolean
+          grade?: string | null
+          last_called_at?: string | null
           city?: string | null
           contact_email?: string | null
           contact_name?: string | null
@@ -1723,6 +1735,10 @@ export type Database = {
       }
       leads: {
         Row: {
+          call_count: number
+          calls_at_least: boolean
+          grade: string | null
+          last_called_at: string | null
           answers: Json
           converted_application_id: string | null
           converted_at: string | null
@@ -1739,6 +1755,10 @@ export type Database = {
           utm: Json
         }
         Insert: {
+          call_count?: number
+          calls_at_least?: boolean
+          grade?: string | null
+          last_called_at?: string | null
           answers?: Json
           converted_application_id?: string | null
           converted_at?: string | null
@@ -1755,6 +1775,10 @@ export type Database = {
           utm?: Json
         }
         Update: {
+          call_count?: number
+          calls_at_least?: boolean
+          grade?: string | null
+          last_called_at?: string | null
           answers?: Json
           converted_application_id?: string | null
           converted_at?: string | null
@@ -2941,6 +2965,10 @@ export type Database = {
       funder_package_ready: {
         Args: { _application_id: string }
         Returns: boolean
+      }
+      log_call: {
+        Args: { _engine_lead?: number; _lead?: string; _result: string }
+        Returns: number
       }
       has_role: {
         Args: {
