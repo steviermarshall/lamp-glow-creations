@@ -35,6 +35,9 @@ import { Conversations } from "@/components/staff/conversations";
 import { isSheetImport } from "@/lib/sheet-import";
 import { StaffDocUpload } from "@/components/staff/staff-doc-upload";
 import { DriveLink } from "@/components/staff/drive-link";
+import { DeclineDialog } from "@/components/staff/decline-dialog";
+import { FileFacts, FileStips } from "@/components/staff/file-facts";
+import { declineFile } from "@/lib/file-facts-db";
 
 type FileRow = {
   id: string;
@@ -130,6 +133,8 @@ export function FileView({
   const hideChat = useCallback(() => setChatOff(true), []);
   // Bumped after a send so the funders-and-offers panel reloads its "Sent to" list.
   const [sentTick, setSentTick] = useState(0);
+  // Declined was picked: the reason is asked for before anything is saved
+  const [declining, setDeclining] = useState(false);
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -482,6 +487,20 @@ export function FileView({
       )}
 
       {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+      {declining && (
+        <DeclineDialog
+          what={file.business_name || "This file"}
+          onCancel={() => setDeclining(false)}
+          onSave={async (code, note) => {
+            const err = await declineFile(fileId, code, note);
+            if (err) return err;
+            setDeclining(false);
+            void logActivity("change_stage", { applicationId: fileId, detail: "declined" });
+            await load();
+            return "";
+          }}
+        />
+      )}
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-5">
@@ -497,7 +516,11 @@ export function FileView({
                   className="w-full rounded-full bg-white px-4 py-2 ring-1 ring-line"
                   value={file.status}
                   disabled={!!busy || watch}
-                  onChange={(e) => updateFile("stage", { status: e.target.value as Stage })}
+                  onChange={(e) => {
+                    const to = e.target.value as Stage;
+                    if (to === "declined") setDeclining(true);
+                    else void updateFile("stage", { status: to });
+                  }}
                 >
                   {STAGES.map((s) => (
                     <option key={s} value={s}>
@@ -695,6 +718,15 @@ export function FileView({
               </ul>
             )}
           </section>
+
+          <FileFacts
+            fileId={fileId}
+            isAdmin={isAdmin}
+            canWork={!watch}
+            declined={file.status === "declined"}
+            tick={file}
+          />
+          <FileStips fileId={fileId} canWork={!watch} docs={docs} />
 
           {/* Only admins and the file's rep may send it: they're the ones who may read the full
               application that goes out with it. Others get RESTRICTED from the hook. */}
