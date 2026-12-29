@@ -13,7 +13,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
 
+import lists  # noqa: E402
 import run  # noqa: E402
 from engine import normalize as n  # noqa: E402
 from engine import portal, sheet, store  # noqa: E402
@@ -22,6 +24,7 @@ from engine.sources import open_data, read, to_record  # noqa: E402
 
 TODAY = date(2026, 12, 15)
 CFG = json.loads((ROOT / "config.example.json").read_text())
+CFG["do_not_call_folder"] = lists.folder(TODAY)
 
 
 def mem_db():
@@ -39,7 +42,7 @@ LIST_SPEC = {
     "type": "csv", "source": "list", "signal": "bought_list",
     "columns": {"name": "Business Name", "phone": "Phone", "email": "Email", "city": "City",
                 "state": "State", "industry": "Industry", "started_on": "Date Established",
-                "monthly_revenue": "Monthly Revenue"},
+                "monthly_revenue": "Monthly Revenue", "contact": "Owner Name"},
 }
 UCC_SPEC = {
     "type": "csv", "source": "ucc-export", "signal": "ucc_filing",
@@ -140,7 +143,8 @@ class Store(unittest.TestCase):
 
 def row_for(db, **fields):
     base = {"Business Name": "Acme Paving", "Phone": "2125550142", "State": "NY",
-            "Industry": "Paving", "Date Established": "2019-03-01", "Monthly Revenue": "45000"}
+            "Industry": "Paving", "Date Established": "2019-03-01", "Monthly Revenue": "45000",
+            "Owner Name": "Maria Lopez"}
     base.update(fields)
     store.upsert(db, to_record(base, LIST_SPEC))
     return db.execute("select * from businesses order by id desc").fetchone()
@@ -311,9 +315,9 @@ class EndToEnd(unittest.TestCase):
             write_csv(d / "ucc.csv", ["Filing Number", "Debtor Name", "Debtor City", "Debtor State"],
                       [["F-1", "Acme Paving Inc", "Albany", "NY"], ["F-2", "Bright Dental PC", "Troy", "NY"]])
             write_csv(d / "list.csv", ["Business Name", "Phone", "State", "Industry",
-                                       "Date Established", "Monthly Revenue"],
-                      [["Acme Paving LLC", "212-555-0142", "NY", "Paving", "2019-03-01", "45000"],
-                       ["Green Leaf Cannabis", "212-555-0177", "NY", "Cannabis", "2020-01-01", "90000"]])
+                                       "Date Established", "Monthly Revenue", "Owner Name"],
+                      [["Acme Paving LLC", "212-555-0142", "NY", "Paving", "2019-03-01", "45000", "Maria Lopez"],
+                       ["Green Leaf Cannabis", "212-555-0177", "NY", "Cannabis", "2020-01-01", "90000", "Sam Reed"]])
             cfg = json.loads(json.dumps(CFG))
             cfg["sources"] = [dict(UCC_SPEC, path=str(d / "ucc.csv")),
                               dict(LIST_SPEC, path=str(d / "list.csv")),

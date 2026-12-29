@@ -5,8 +5,9 @@
   "leads_per_rep": 10,
 
   "fit": {
-    "_note": "A lead that fails any of these is tier X (not called). Unknown values do not fail: a business with no start date is not marked too new.",
+    "_note": "A lead that fails any of these is tier X (not called). \"states\" lists the only states to call, or leave it empty for all but the excluded ones. Unknown values do not fail: a business with no start date is not marked too new.",
     "states": [],
+    "excluded_states": ["TX"],
     "min_months_in_business": 6,
     "min_monthly_revenue": 10000,
     "excluded_industries": [
@@ -16,12 +17,37 @@
     ]
   },
 
+  "contact_rule": {
+    "_note": "The number and name rule. A lead needs a phone and a person's name. Toll-free numbers and numbers that look like a lawyer's, a filing service's or a funder's are dropped. Add your own words or numbers to the two lists.",
+    "need_contact_name": true,
+    "max_businesses_per_number": 3,
+    "extra_words": [],
+    "blocked_numbers": []
+  },
+
+  "register_first": {
+    "_note": "States where a commercial financing broker registers before working with businesses there. Put Lamp's registration number between the quotes in config.json. While it is empty, leads in that state are held. To add a state, add a line.",
+    "CT": "",
+    "VA": ""
+  },
+
+  "do_not_call_folder": "data/do-not-call",
+
+  "ucc_timing": {
+    "_note": "When a lead known only from a UCC filing is called: freshly filed, and about three months out. In between it waits and comes back by itself.",
+    "windows": [
+      {"label": "fresh", "from_days": 0, "to_days": 30},
+      {"label": "about 3 months out", "from_days": 60, "to_days": 120}
+    ]
+  },
+
   "score": {
     "_note": "Points for what was seen about a business. One extra point each for: in business twice the minimum, a known monthly revenue, an email.",
     "signal_points": {
       "ucc_filing": 3,
       "new_permit": 2,
       "license_renewal": 1,
+      "carrier_update": 1,
       "new_registration": 1,
       "bought_list": 0
     },
@@ -39,7 +65,8 @@
         "id": "Filing Number",
         "name": "Debtor Name",
         "city": "Debtor City",
-        "state": "Debtor State"
+        "state": "Debtor State",
+        "filed_on": "Filing Date"
       }
     },
     {
@@ -56,11 +83,12 @@
         "state": "State",
         "industry": "Industry",
         "started_on": "Date Established",
-        "monthly_revenue": "Monthly Revenue"
+        "monthly_revenue": "Monthly Revenue",
+        "contact": "Owner Name"
       }
     },
     {
-      "_note": "Example: a city or state open-data permit list. Replace the address with a real /resource/<id>.json dataset and map its columns. Off until filled in.",
+      "_note": "Example: any other city or state permit list. Replace the address with a real /resource/<id>.json dataset and map its columns. Off until filled in.",
       "type": "open_data",
       "source": "permits-example",
       "signal": "new_permit",
@@ -76,7 +104,250 @@
         "name": "contractor_business_name",
         "phone": "contractor_phone",
         "city": "city",
-        "industry": "work_type"
+        "industry": "work_type",
+        "contact": "contractor_name"
+      }
+    },
+    {
+      "_note": "Federal list of trucking companies (FMCSA Company Census), refreshed daily. Has phone, owner and email. For-hire carriers with 2 or more trucks that updated their registration in the last 7 days.",
+      "type": "open_data",
+      "source": "us-trucking",
+      "signal": "carrier_update",
+      "industry": "Trucking",
+      "url": "https://data.transportation.gov/resource/az4n-8mr2.json",
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "date_column": "mcs150_date",
+      "date_format": "%Y%m%d",
+      "days_back": 7,
+      "max_rows": 1000,
+      "where": "status_code = 'A' and phy_country = 'US' and phone is not null and company_officer_1 is not null and classdef like '%AUTHORIZED FOR HIRE%' and power_units not in ('0', '1')",
+      "shared_phone_check": true,
+      "columns": {
+        "id": "dot_number",
+        "name": "legal_name",
+        "phone": "phone",
+        "contact": "company_officer_1",
+        "email": "email_address",
+        "city": "phy_city",
+        "state": "phy_state",
+        "started_on": "add_date"
+      }
+    },
+    {
+      "_note": "Washington State contractors. Has phone and owner. A license runs two years, so an expiry 700 to 730 days ahead means it was renewed in the last month.",
+      "type": "open_data",
+      "source": "wa-contractors",
+      "signal": "license_renewal",
+      "state": "WA",
+      "url": "https://data.wa.gov/resource/m8qx-ubtq.json",
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "date_column": "licenseexpirationdate",
+      "windows": [
+        {"from_days": -730, "to_days": -700}
+      ],
+      "max_rows": 1000,
+      "where": "contractorlicensestatus = 'ACTIVE' and phonenumber is not null",
+      "shared_phone_check": true,
+      "number_columns": ["phonenumber"],
+      "columns": {
+        "id": "contractorlicensenumber",
+        "name": "businessname",
+        "phone": "phonenumber",
+        "contact": "primaryprincipalname",
+        "city": "city",
+        "state": "state",
+        "industry": "specialtycode1desc",
+        "started_on": "licenseeffectivedate"
+      }
+    },
+    {
+      "_note": "Oregon contractors. Has phone and the responsible person. Two-year licenses, so the same expiry rule as Washington.",
+      "type": "open_data",
+      "source": "or-contractors",
+      "signal": "license_renewal",
+      "state": "OR",
+      "url": "https://data.oregon.gov/resource/g77e-6bhs.json",
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "date_column": "lic_exp_date",
+      "date_format": "%m/%d/%Y",
+      "windows": [
+        {"from_days": -730, "to_days": -700}
+      ],
+      "max_rows": 1000,
+      "shared_phone_check": true,
+      "columns": {
+        "id": "license_number",
+        "name": "full_name",
+        "phone": "phone_number",
+        "contact": "rmi_name",
+        "city": "city",
+        "state": "state",
+        "industry": "endorsement_text",
+        "started_on": "orig_regis_date"
+      }
+    },
+    {
+      "_note": "Connecticut UCC filings. No phone in the list, so these need the look-up.",
+      "type": "open_data",
+      "source": "ct-ucc",
+      "signal": "ucc_filing",
+      "state": "CT",
+      "url": "https://data.ct.gov/resource/xfev-8smz.json",
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "date_column": "dt_accept",
+      "windows": [
+        {"from_days": 0, "to_days": 30},
+        {"from_days": 60, "to_days": 120}
+      ],
+      "max_rows": 1000,
+      "where": "cd_flng_type = 'ORIG FIN STMT' and tx_lien_descript = 'OFS' and debtor_nm_bus is not null",
+      "columns": {
+        "id": ["id_lien_flng_nbr", "debtor_nm_bus"],
+        "name": "debtor_nm_bus",
+        "city": "debtor_ad_city",
+        "state": "debtor_ad_state",
+        "filed_on": "dt_accept"
+      }
+    },
+    {
+      "_note": "Colorado UCC filings: the filing dates are in one list and the businesses in another. No phone, so these need the look-up.",
+      "type": "open_data",
+      "source": "co-ucc",
+      "signal": "ucc_filing",
+      "state": "CO",
+      "url": "https://data.colorado.gov/resource/wffy-3uut.json",
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "date_column": "filingdate",
+      "windows": [
+        {"from_days": 0, "to_days": 30},
+        {"from_days": 60, "to_days": 120}
+      ],
+      "max_rows": 1000,
+      "where": "filingtype = 'ucc' and transactiontype = 'Initial Filing'",
+      "parties": {
+        "url": "https://data.colorado.gov/resource/8upq-58vz.json",
+        "on": "fileid",
+        "where": "organizationname is not null"
+      },
+      "columns": {
+        "id": "debtorid",
+        "name": "organizationname",
+        "city": "city",
+        "state": "state",
+        "filed_on": "filingdate"
+      }
+    },
+    {
+      "_note": "Oregon UCC filings. The state publishes last month only. The engine keeps them, so they come back by themselves at 60 days. No phone, so these need the look-up.",
+      "type": "open_data",
+      "source": "or-ucc",
+      "signal": "ucc_filing",
+      "state": "OR",
+      "url": "https://data.oregon.gov/resource/snfi-f79b.json",
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "date_column": "filing_date",
+      "days_back": 120,
+      "max_rows": 3000,
+      "where": "lien_type = 'UCC' and file_type = 'INITIAL' and party_type = 'DB' and entity_type = 'ORG'",
+      "columns": {
+        "id": ["file_number", "entity"],
+        "name": "entity",
+        "city": "city_descr",
+        "state": "st_cd_txt",
+        "filed_on": "filing_date"
+      }
+    }
+  ],
+
+  "lookup_settings": {
+    "_note": "The free phone and name look-up: how many businesses a run, days before trying one again, and a pause between questions so the public sites are not flooded.",
+    "max_per_run": 400,
+    "retry_days": 30,
+    "pause_seconds": 0.3
+  },
+
+  "lookups": [
+    {
+      "_note": "Trucking companies and any business running its own trucks, all states.",
+      "type": "open_data",
+      "source": "the federal trucking list",
+      "url": "https://data.transportation.gov/resource/az4n-8mr2.json",
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "shared_phone_check": true,
+      "where": "status_code = 'A'",
+      "columns": {
+        "name": "legal_name",
+        "phone": "phone",
+        "contact": "company_officer_1",
+        "city": "phy_city",
+        "state": "phy_state"
+      }
+    },
+    {
+      "_note": "Doctors, dentists, clinics, labs and home care, all states.",
+      "type": "npi",
+      "source": "the national health provider registry"
+    },
+    {
+      "type": "open_data",
+      "source": "Washington's contractor list",
+      "states": ["WA", "OR", "ID"],
+      "url": "https://data.wa.gov/resource/m8qx-ubtq.json",
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "shared_phone_check": true,
+      "number_columns": ["phonenumber"],
+      "where": "contractorlicensestatus = 'ACTIVE'",
+      "columns": {
+        "name": "businessname",
+        "phone": "phonenumber",
+        "contact": "primaryprincipalname",
+        "city": "city",
+        "state": "state"
+      }
+    },
+    {
+      "type": "open_data",
+      "source": "Oregon's contractor list",
+      "states": ["OR", "WA"],
+      "url": "https://data.oregon.gov/resource/g77e-6bhs.json",
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "shared_phone_check": true,
+      "columns": {
+        "name": "full_name",
+        "phone": "phone_number",
+        "contact": "rmi_name",
+        "city": "city",
+        "state": "state"
+      }
+    },
+    {
+      "type": "open_data",
+      "source": "New York City's building license list",
+      "states": ["NY", "NJ", "CT"],
+      "url": "https://data.cityofnewyork.us/resource/t8hj-ruu2.json",
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "where": "license_status = 'ACTIVE'",
+      "columns": {
+        "name": "business_name",
+        "phone": "business_phone_number",
+        "contact": ["first_name", "last_name"],
+        "city": "license_business_city",
+        "state": "business_state"
+      }
+    },
+    {
+      "_note": "Has a phone but rarely a person's name.",
+      "type": "open_data",
+      "source": "New York State's contractor registry",
+      "states": ["NY", "NJ", "CT"],
+      "url": "https://data.ny.gov/resource/i4jv-zkey.json",
+      "token_env": "OPEN_DATA_APP_TOKEN",
+      "columns": {
+        "name": "business_name",
+        "phone": "phone",
+        "contact": "business_officers",
+        "city": "city",
+        "state": "state"
       }
     }
   ]

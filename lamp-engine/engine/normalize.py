@@ -40,6 +40,52 @@ def phone(value):
     return digits
 
 
+TOLL_FREE = {"800", "822", "833", "844", "855", "866", "877", "888"}
+
+
+def toll_free(ten_digits):
+    return bool(ten_digits) and ten_digits[:3] in TOLL_FREE
+
+
+# Words that mean a "contact" box holds a note, a job title or a company, not a person.
+_NOT_A_PERSON = _SUFFIXES | {
+    "none", "na", "unknown", "owner", "same", "self", "applicable", "file", "rqrd", "above", "vacant",
+    "tba", "tbd", "test", "president", "manager", "member", "partner", "agent", "agents", "various",
+    "system", "systems", "service", "services", "group", "holdings", "trust", "construction",
+    "trucking", "transport", "logistics", "enterprises", "bank", "agency", "department", "city",
+    "county", "state", "office", "inc.", "the", "and",
+}
+_LETTERS_AFTER = {"jr", "sr", "ii", "iii", "iv", "md", "dds", "dmd", "dvm", "cpa", "phd", "esq"}
+_JOB_TITLES = {"president", "owner", "member", "managing member", "manager", "partner", "ceo", "secretary"}
+
+
+def contact(value):
+    """A tidy version of a contact box. "SMITH, MARIA L" becomes "Maria L Smith"."""
+    s = clean(value)
+    if not s:
+        return None
+    if "," in s:
+        parts = [p.strip() for p in s.split(",") if p.strip()]
+        while len(parts) > 1 and parts[-1].lower() in _JOB_TITLES:
+            parts.pop()
+        if len(parts) > 1 and parts[1].lower().strip(".") not in _LETTERS_AFTER:
+            parts = parts[1:] + parts[:1]
+        s = " ".join(parts)
+    s = " ".join(s.split())
+    return s.title() if s.isupper() or s.islower() else s
+
+
+def is_person(value):
+    """True when the text reads as a person's first and last name."""
+    s = clean(value) or ""
+    if not s or re.search(r"[0-9&@/#]", s):
+        return False
+    words = [w.strip(".'-").lower() for w in s.split()]
+    if any(w in _NOT_A_PERSON for w in words):
+        return False
+    return len([w for w in words if len(w) >= 2 and w not in _LETTERS_AFTER]) >= 2
+
+
 def state(value):
     """A two-letter US state, or None."""
     s = (clean(value) or "").upper()
