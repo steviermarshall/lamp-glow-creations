@@ -43,7 +43,11 @@ export function DeclineDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onCancel()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-white" data-decline-dialog>
+      <DialogContent
+        // opens in a portal outside the staff page's themed wrapper, so it carries the theme itself
+        className="ll-night ll-calm ll-member max-h-[90dvh] overflow-y-auto border-line bg-night text-paper"
+        data-decline-dialog
+      >
         <DialogHeader className="text-left">
           <DialogTitle className="font-display">Why was it declined?</DialogTitle>
           <DialogDescription className="text-smoke">
