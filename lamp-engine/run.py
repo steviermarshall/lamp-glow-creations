@@ -3,12 +3,15 @@
 
   python3 run.py collect            read every source in config.json into the lead store
   python3 run.py score              tier every lead not yet handed out (A, B, C, or X = don't call)
+  python3 run.py lookup             look for missing phones and names in free public directories
+  python3 run.py check              try the public lists for real and print counts; saves nothing
+  python3 run.py drops [file.csv]   count why leads were dropped or held, and write the list
   python3 run.py sheet [file.csv]   write today's A and B leads as a call sheet
   python3 run.py push               dry run: Lamp checks the leads and saves nothing
   python3 run.py push --live        hand the leads to reps in getlamp.app
   python3 run.py suppress VALUE WHY add a phone, email or business name to do-not-contact
-  python3 run.py status             counts in the store
-  python3 run.py daily [--live]     collect, score, sheet, push
+  python3 run.py status             counts in the store, and which area codes have a Do Not Call list
+  python3 run.py daily [--live]     collect, score, lookup, sheet, push
 
 Settings: config.json (copy config.example.json). Data: data/leads.sqlite.
 """
@@ -17,7 +20,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from engine import normalize, sheet, store
+from engine import check, lookup, normalize, sheet, store
+from engine.call_checks import FOLDER, DoNotCall
 from engine.portal import PortalError, push
 from engine.score import score_all
 from engine.sources import read
@@ -54,6 +58,15 @@ def collect(db, cfg, today=None):
     return out
 
 
+def find_missing(db, cfg, today=None):
+    """Scores, looks up what is missing, and scores again with what was found."""
+    score_all(db, cfg, today)
+    found = lookup.run(db, cfg, today)
+    counts = score_all(db, cfg, today)
+    db.commit()
+    return found, counts
+
+
 def status(db):
     q = "select coalesce(tier,'unscored') t, count(*) n from businesses where pushed_on is null group by t"
     waiting = {r["t"]: r["n"] for r in db.execute(q)}
@@ -67,6 +80,14 @@ def main(argv):
         print(__doc__)
         return 0
     cmd, rest = argv[0], argv[1:]
+    if cmd == "check":  # works before config.json exists, and never opens the lead store
+        name = rest[0] if rest else "config.json" if (HERE / "config.json").exists() else "config.example.json"
+        cfg = load_config(HERE / name)
+        db = store.connect(":memory:")
+        got = collect(db, cfg)
+        found, _ = find_missing(db, cfg)
+        print(check.report(db, cfg, got, found))
+        return 1 if any(isinstance(v, str) for v in got.values()) else 0
     cfg = load_config()
     db = open_store(cfg)
     live = "--live" in rest
@@ -76,10 +97,20 @@ def main(argv):
         elif cmd == "score":
             print(json.dumps(score_all(db, cfg)))
             db.commit()
+        elif cmd == "lookup":
+            found, counts = find_missing(db, cfg)
+            print(json.dumps(found, indent=2))
+            print(json.dumps(counts))
+        elif cmd == "drops":
+            path = rest[0] if rest else str(HERE / "data" / f"dropped-{date.today()}.csv")
+            print(json.dumps(sheet.write_drops(db, path), indent=2))
+            print(f"The full list is in {path}")
         elif cmd == "sheet":
             path = rest[0] if rest and not rest[0].startswith("-") else str(HERE / "data" / f"call-sheet-{date.today()}.csv")
+            score_all(db, cfg)  # the Do Not Call check must be today's
             print(f"{sheet.write(db, path)} leads written to {path}")
         elif cmd == "push":
+            score_all(db, cfg)
             print(json.dumps(push(db, cfg, live=live), indent=2))
         elif cmd == "suppress":
             if len(rest) < 2:
@@ -90,10 +121,15 @@ def main(argv):
             print(f"Added to do-not-contact: {value}")
         elif cmd == "status":
             print(json.dumps(status(db), indent=2))
+            lists = DoNotCall(HERE / (cfg.get("do_not_call_folder") or FOLDER), set(), date.today())
+            print(f"Do Not Call lists in date for {len(lists.dates)} area codes: {', '.join(sorted(lists.dates)) or 'none'}")
+            for p in lists.problems:
+                print(f"  Could not use {p}")
         elif cmd == "daily":
             print(json.dumps(collect(db, cfg), indent=2))
-            print(json.dumps(score_all(db, cfg)))
-            db.commit()
+            found, counts = find_missing(db, cfg)
+            print(json.dumps(found, indent=2))
+            print(json.dumps(counts))
             path = str(HERE / "data" / f"call-sheet-{date.today()}.csv")
             print(f"{sheet.write(db, path)} leads written to {path}")
             print(json.dumps(push(db, cfg, live=live), indent=2))

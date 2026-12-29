@@ -75,6 +75,14 @@ def assign(leads, rep_list, per_rep):
     return out
 
 
+def reason_for_rep(row):
+    """The reason line a rep reads, opening with who to ask for. Lamp has no separate box for it."""
+    ask = f"Ask for {row['contact']}. " if row["contact"] else ""
+    where = f" Phone found in {row['phone_source']}." if row["phone_source"] else ""
+    until = f" Call by {row['call_by']}: its Do Not Call check runs out then." if row["call_by"] else ""
+    return f"{ask}{row['reason'] or ''}{where}{until}".strip()
+
+
 def payload(row, slug):
     signals = json.loads(row["signals"])
     return {
@@ -87,7 +95,7 @@ def payload(row, slug):
         "state": row["state"],
         "industry": row["industry"],
         "tier": row["tier"],
-        "reason": row["reason"],
+        "reason": reason_for_rep(row),
         "signals": signals,
         "first_found": row["first_found"],
         "rep_slug": slug,
