@@ -162,9 +162,8 @@ async function admin(request: Request) {
   const who = await caller(request);
   if (!who) return { no: json(401, { error: "Sign in first." }) };
   const me = await staff(who.userId);
-  // Only the owner's and the operator's seats approve emails (src/lib/engine-outbox.ts).
-  if (!me?.isAdmin || !canApproveEmails(me.repSlug))
-    return { no: json(403, { error: EMAIL_APPROVERS_ONLY }) };
+  // Lamp's admins approve emails, whatever their seat is called (src/lib/engine-outbox.ts).
+  if (!canApproveEmails(me?.isAdmin)) return { no: json(403, { error: EMAIL_APPROVERS_ONLY }) };
   return { userId: who.userId, name: me.name ?? "An admin" };
 }
 

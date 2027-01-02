@@ -372,7 +372,7 @@ function Staff() {
         ) : view === "replies" ? (
           <EmailReplies isAdmin={access.isAdmin} reps={reps} />
         ) : view === "autopilot" ? (
-          access.isAdmin && canApproveEmails(access.repSlug) ? (
+          canApproveEmails(access.isAdmin) ? (
             <>
               <EmailReview />
               <EngineStatus />
