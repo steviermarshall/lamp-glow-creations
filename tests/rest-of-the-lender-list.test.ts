@@ -23,9 +23,11 @@ Deno.test("every lender starts with auto-send off and is never added twice", () 
 
 Deno.test("only a lender with a signed agreement, guidelines and an address is active", () => {
   const active = inserts.filter((b) => /'direct', true, false,/.test(b));
-  assertEquals(active.length, 1);
+  assertEquals(active.length, 2);
   const wg = block("WG Financing");
-  assert(active[0] === wg);
+  const mm = block("Merchant Marketplace");
+  assert(active.includes(wg) && active.includes(mm));
+  assert(mm.includes("'deals@merchantmarketplace.com'"));
   assert(wg.includes("5000, 500000,"));
   assert(wg.includes("25000, 6, null,"));
   assert(wg.includes("array['CA']"));

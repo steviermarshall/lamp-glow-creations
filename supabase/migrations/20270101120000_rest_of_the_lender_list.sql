@@ -4,7 +4,8 @@
 --
 --   * every lender is added with auto-send off;
 --   * a lender is ACTIVE only when the agreement is signed by both sides and its guidelines and
---     submission address are on file. That is WG Financing alone. The other twelve are added
+--     submission address are on file. That is WG Financing and Merchant Marketplace (Stevie,
+--     2027-01-01: fully onboarded). The other eleven are added
 --     INACTIVE, so they show on Staff > Funders under "Show inactive" with their contact and where
 --     setup stands, and are never matched or sent to until an admin switches them on;
 --   * a lender named like one of these that already exists (for example one typed in on the Funders
@@ -45,13 +46,13 @@ insert into public.funders (
   commission_points, notes
 )
 select
-  'Merchant Marketplace', 'direct', false, false,
+  'Merchant Marketplace', 'direct', true, false,
   '{}'::text[], 10000, null,
   10000, 12, 520,
   6, 5, null,
   array['collection', 'law firm', 'attorney', 'financial', 'transportation', 'trucking', 'accounting'], '{}'::text[],
   'Paul Boxer (account executive)', 'paul@merchantmarketplace.com', '516-805-9209', 'deals@merchantmarketplace.com', '{}'::text[], 'https://iso.merchantmarketplace.com',
-  null, 'Inactive until the signed ISO agreement and the KYC step are confirmed (asked for 2026-12-15, no confirmation seen). The figures here are the loosest tier; there are three. 1st position: 2 years, 680+ FICO (700+ with no MCA history), $75k+ a month, $5k average daily balance, 2 NSF and 2 negative days, 6 to 12 months. 2nd to 6th: 1 year, 520+ FICO, $20k+ a month, 5 NSF and 5 negative days, 4 to 8 months. $10k to $20k high risk tier: 1 year, 550+ FICO, $10k+ a month, 50 to 84 days. Needs 4 months of statements and an application signed in the last 30 days. Home based general contractors not taken. Files can also go through their ISO portal. Main line 888-271-1420.'
+  null, 'Fully onboarded, per Stevie 2027-01-01. The figures here are the loosest tier; there are three. 1st position: 2 years, 680+ FICO (700+ with no MCA history), $75k+ a month, $5k average daily balance, 2 NSF and 2 negative days, 6 to 12 months. 2nd to 6th: 1 year, 520+ FICO, $20k+ a month, 5 NSF and 5 negative days, 4 to 8 months. $10k to $20k high risk tier: 1 year, 550+ FICO, $10k+ a month, 50 to 84 days. Needs 4 months of statements and an application signed in the last 30 days. Home based general contractors not taken. Files can also go through their ISO portal. Main line 888-271-1420.'
 where not exists (select 1 from public.funders where name ilike '%merchant marketplace%');
 
 insert into public.funders (
