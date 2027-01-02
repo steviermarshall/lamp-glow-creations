@@ -234,9 +234,12 @@ Deno.test("card: every number on it is counted from the rows", () => {
   );
 });
 
-Deno.test("only Asad's seat approves emails", () => {
+Deno.test("the owner's seat and Asad's seat approve emails, nobody else", () => {
   assert(canApproveEmails("asad"));
-  assertEquals(canApproveEmails("stevie"), false);
+  // the owner sees the same Email engine page the operator does
+  assert(canApproveEmails("stevie"));
   assertEquals(canApproveEmails("zeus"), false);
+  assertEquals(canApproveEmails(""), false);
   assertEquals(canApproveEmails(null), false);
+  assertEquals(canApproveEmails(undefined), false);
 });

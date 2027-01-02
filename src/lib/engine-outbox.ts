@@ -324,7 +324,12 @@ export function reviewCard(items: Item[]): Card {
   };
 }
 
-/** The one seat that approves emails before they go out. Nobody else, admins included. */
-export const EMAIL_APPROVER_SLUG = "asad";
+/**
+ * The seats that approve emails before they go out: the owner's and the operator's. Both see the
+ * same Email engine page. Other admins don't.
+ */
+export const EMAIL_APPROVER_SLUGS: readonly string[] = ["stevie", "asad"];
 export const canApproveEmails = (repSlug: string | null | undefined) =>
-  repSlug === EMAIL_APPROVER_SLUG;
+  !!repSlug && EMAIL_APPROVER_SLUGS.includes(repSlug);
+/** What someone else sees in place of the page, and what the server answers them. */
+export const EMAIL_APPROVERS_ONLY = "Email approvals are for Stevie and Asad.";
