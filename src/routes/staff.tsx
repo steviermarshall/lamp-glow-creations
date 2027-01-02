@@ -16,7 +16,7 @@ import { isCadenceOwner } from "@/lib/cadence";
 import { MyLists } from "@/components/staff/my-lists";
 import { EmailReplies } from "@/components/staff/email-replies";
 import { EmailReview } from "@/components/staff/email-review";
-import { canApproveEmails } from "@/lib/engine-outbox";
+import { canApproveEmails, EMAIL_APPROVERS_ONLY } from "@/lib/engine-outbox";
 import { EngineStatus } from "@/components/staff/engine-status";
 import { MyCalls } from "@/components/staff/notes-calls";
 import { Today } from "@/components/staff/today";
@@ -372,13 +372,13 @@ function Staff() {
         ) : view === "replies" ? (
           <EmailReplies isAdmin={access.isAdmin} reps={reps} />
         ) : view === "autopilot" ? (
-          access.isAdmin && canApproveEmails(access.repSlug) ? (
+          canApproveEmails(access.isAdmin) ? (
             <>
               <EmailReview />
               <EngineStatus />
             </>
           ) : (
-            <p className="mt-8 text-sm text-smoke">Email approvals are for Asad only.</p>
+            <p className="mt-8 text-sm text-smoke">{EMAIL_APPROVERS_ONLY}</p>
           )
         ) : view === "sent" ? (
           <SentApplications

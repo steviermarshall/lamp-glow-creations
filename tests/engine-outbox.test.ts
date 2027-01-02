@@ -12,6 +12,8 @@ import {
   stageLabel,
   type Item,
 } from "../src/lib/engine-outbox.ts";
+import staffPage from "../src/routes/staff.tsx" with { type: "text" };
+import outboxServer from "../src/lib/engine-outbox.server.ts" with { type: "text" };
 
 const HASH = "a".repeat(64);
 const offer = (over: Record<string, unknown> = {}) => ({
@@ -234,9 +236,19 @@ Deno.test("card: every number on it is counted from the rows", () => {
   );
 });
 
-Deno.test("only Asad's seat approves emails", () => {
-  assert(canApproveEmails("asad"));
-  assertEquals(canApproveEmails("stevie"), false);
-  assertEquals(canApproveEmails("zeus"), false);
+Deno.test("every admin approves emails, whatever their seat is called; nobody else does", () => {
+  assert(canApproveEmails(true));
+  assertEquals(canApproveEmails(false), false);
   assertEquals(canApproveEmails(null), false);
+  assertEquals(canApproveEmails(undefined), false);
 });
+
+Deno.test(
+  "the page and the server ask the same question, and neither reads the seat's name",
+  () => {
+    assert(staffPage.includes("canApproveEmails(access.isAdmin)"));
+    assert(outboxServer.includes("canApproveEmails(me?.isAdmin)"));
+    assert(!outboxServer.includes("for Asad only"));
+    assert(!staffPage.includes("for Asad only"));
+  },
+);
